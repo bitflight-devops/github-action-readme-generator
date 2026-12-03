@@ -365,6 +365,7 @@ jobs:
           echo "✅ Integration test passed for ${{ matrix.repo }}"
           echo "The action successfully generated README from ${{ matrix.action_path }}"
 
+
   pre-commit-hook:
     name: Test published pre-commit hook
     runs-on: ubuntu-latest

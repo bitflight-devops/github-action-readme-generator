@@ -104,4 +104,5 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       ref: ${{ github.head_ref || github.ref }}
-    secrets: inherit
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}

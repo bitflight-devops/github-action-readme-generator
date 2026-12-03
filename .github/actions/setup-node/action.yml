@@ -3,18 +3,17 @@ description: Sets up Node.js environment
 
 inputs:
   version:
-    description: "The version of Node.js to use. When omitted, detect a compatible version."
-    default: ""
+    description: 'The version of Node.js to use. When omitted, detect a compatible version.'
+    default: ''
     required: false
-    type: string
 
 outputs:
   version:
-    description: "The version of Node.js that was set up"
+    description: 'The version of Node.js that was set up'
     value: ${{ steps.node.outputs.version }}
 
 runs:
-  using: "composite"
+  using: 'composite'
   steps:
     - name: Check if Node Version change is required
       working-directory: ${{ github.workspace }}
@@ -53,9 +52,8 @@ runs:
         fi
 
         echo "version=${NODE_VERSION}" | tee -a "$GITHUB_OUTPUT"
-        echo "NODE_VERSION=${NODE_VERSION}" >> "$GITHUB_ENV"
 
     - uses: actions/setup-node@v6
       with:
-        node-version: "${{ steps.node.outputs.version }}"
+        node-version: '${{ steps.node.outputs.version }}'
         cache: npm

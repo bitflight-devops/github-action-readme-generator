@@ -11,10 +11,13 @@ on:
       - main
       - next
       - beta
+  schedule:
+    # Weekly canary, Mondays 05:23 UTC (off-peak, not on the hour).
+    - cron: '23 5 * * 1'
   workflow_dispatch:
 
 concurrency:
-  group: integration-${{ github.event.pull_request.number || github.ref }}
+  group: integration-${{ github.event.pull_request.number || (github.event_name == 'schedule' && 'canary') || github.ref }}
   cancel-in-progress: true
 
 permissions:

@@ -6,7 +6,6 @@ inputs:
     description: "The version of Node.js to use. When omitted, detect a compatible version."
     default: ""
     required: false
-    type: string
 
 outputs:
   version:
@@ -53,7 +52,6 @@ runs:
         fi
 
         echo "version=${NODE_VERSION}" | tee -a "$GITHUB_OUTPUT"
-        echo "NODE_VERSION=${NODE_VERSION}" >> "$GITHUB_ENV"
 
     - uses: actions/setup-node@v6
       with:

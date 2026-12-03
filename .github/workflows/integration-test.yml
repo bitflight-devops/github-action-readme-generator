@@ -11,6 +11,9 @@ on:
       - main
       - next
       - beta
+  schedule:
+    # Weekly canary, Mondays 05:23 UTC (off-peak, not on the hour).
+    - cron: '23 5 * * 1'
   workflow_dispatch:
 
 concurrency:
@@ -361,7 +364,6 @@ jobs:
         run: |
           echo "✅ Integration test passed for ${{ matrix.repo }}"
           echo "The action successfully generated README from ${{ matrix.action_path }}"
-
 
   pre-commit-hook:
     name: Test published pre-commit hook

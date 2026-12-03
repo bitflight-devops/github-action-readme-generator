@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Remove unused releases and tags
-        uses: bitflight-devops/github-action-cleanup-releases-and-tags@v1
+        uses: bitflight-devops/github-action-cleanup-releases-and-tags@ff0f9f909de9f0853bb409de509985bc50b587b2 # v1.0.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:

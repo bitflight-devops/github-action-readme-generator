@@ -76,9 +76,12 @@ jobs:
           echo "HOME=$HOME" >> "${GITHUB_ENV}"
 
       - name: Configure Git
+        env:
+          PUSHER_EMAIL: ${{ github.event.pusher.email || 'stack@bitflight.io' }}
+          PUSHER_NAME: ${{ github.event.pusher.name || 'GitHub[bot]' }}
         run: |
-          git config --global user.email "${{ github.event.pusher.email || 'stack@bitflight.io' }}"
-          git config --global user.name "${{ github.event.pusher.name || 'GitHub[bot]' }}"
+          git config --global user.email "$PUSHER_EMAIL"
+          git config --global user.name "$PUSHER_NAME"
           git fetch --tags
           git status --porcelain -u
 

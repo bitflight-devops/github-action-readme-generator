@@ -1,3 +1,9 @@
+## [2.1.6](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.5...v2.1.6) (2026-12-03)
+
+### Bug Fixes
+
+* **deps:** update github action versions ([#767](https://github.com/bitflight-devops/github-action-readme-generator/issues/767)) ([04b0a58](https://github.com/bitflight-devops/github-action-readme-generator/commit/04b0a58445cf2c280748620b6244456377fc6d3d))
+
 ## [2.1.5](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.4...v2.1.5) (2026-11-22)
 
 ### Bug Fixes

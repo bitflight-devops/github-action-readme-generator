@@ -7,6 +7,11 @@ updates:
       interval: 'monthly'
     cooldown:
       default-days: 7
+    groups:
+      github-actions-minor-patch:
+        update-types:
+          - 'minor'
+          - 'patch'
     assignees:
       - Jamie-BitFlight
     labels:
@@ -35,10 +40,20 @@ updates:
       - 'npm'
       - 'dependencies'
     groups:
-      vitest:
+      # Order matters: a dependency that matches several groups goes to the
+      # first one listed, so the lockstep toolchain group must stay first.
+      vite-plus-toolchain:
         patterns:
+          - 'vite-plus'
+          - '@voidzero-dev/vite-plus-*'
+          - 'vite'
           - 'vitest'
           - '@vitest/*'
+      npm-dev-minor-patch:
+        dependency-type: 'development'
+        update-types:
+          - 'minor'
+          - 'patch'
     ignore:
       # The release preset (package.json `release.preset`). Keep it on a major
       # that the conventional-changelog-writer inside

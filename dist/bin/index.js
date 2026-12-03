@@ -42116,7 +42116,7 @@ var init_source = __esmMin((() => {
 	createBuilder = (self, _styler, _isEmpty) => {
 		const builder = (...arguments_) => {
 			if (arguments_.length === 1) return applyStyle(builder, "" + arguments_[0]);
-			if (arguments_.length === 2) return applyStyle(builder, arguments_[0] + " " + arguments_[1]);
+			if (arguments_.length === 2) return applyStyle(builder, `${arguments_[0] ?? ""} ${arguments_[1] ?? ""}`);
 			return applyStyle(builder, arguments_.join(" "));
 		};
 		Object.setPrototypeOf(builder, proto);

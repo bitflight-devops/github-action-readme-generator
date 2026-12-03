@@ -25,4 +25,7 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+          # The action defaults to `runtime` only; this project's build and release
+          # tooling are devDependencies, so check every scope.
+          fail-on-scopes: runtime, development, unknown
           comment-summary-in-pr: never

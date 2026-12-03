@@ -90,6 +90,18 @@ jobs:
           json-final-path: ./out/coverage-final.json
       - run: npm run build
       - run: npm run generate-docs
+      # One job is enough: the first matrix entry is the pinned Node version.
+      - name: Verify README matches generator output
+        if: ${{ strategy.job-index == 0 }}
+        run: |
+          # generate-docs stages README.md, so compare the index to HEAD (a plain
+          # `git diff` would see nothing). -I skips the usage example's release
+          # tag line: it follows git tags, which a shallow checkout lacks, and the
+          # release process owns it. Every other line is compared.
+          if ! git diff --exit-code -I'uses: bitflight-devops/github-action-readme-generator@v' HEAD -- README.md; then
+            echo "::error file=README.md::Generated README sections are out of sync with action.yml. Run 'npm run build && npm run generate-docs' and commit README.md."
+            exit 1
+          fi
   call-workflow-passing-data:
     needs: run-tests
     if: ${{ github.event_name == 'push' }}

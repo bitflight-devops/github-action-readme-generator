@@ -1,3 +1,9 @@
+## [2.1.7](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.6...v2.1.7) (2026-12-04)
+
+### Bug Fixes
+
+* **security:** remove remote Vite+ installer from prepare ([a8883e9](https://github.com/bitflight-devops/github-action-readme-generator/commit/a8883e9e94b80b293a6fd6dfc484be8ca8ac5d14))
+
 ## [2.1.6](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.5...v2.1.6) (2026-12-03)
 
 ### Bug Fixes

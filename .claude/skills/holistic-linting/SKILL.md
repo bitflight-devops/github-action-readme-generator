@@ -960,7 +960,7 @@ Sub-agent resolution:
 **Solution**: If orchestrator, launch concurrent linting-root-cause-resolver agents (one per file). If sub-agent, resolve independent files concurrently too — only sequence files that genuinely depend on each other.
 
 **Problem**: "Linter not found (command not available)"
-**Solution**: `vp` is a separate global CLI, not something `npx` resolves from `node_modules` — the `prepare` npm script installs it automatically on `npm install` if missing. If it's still missing, run Vite+'s install script directly (`https://viteplus.dev/install.sh`).
+**Solution**: Run `npm install`, then use the lint scripts in `package.json`. npm resolves the project-local `vp` when it runs those scripts.
 
 **Problem**: "False positive linting error"
 **Solution**: Investigate using the rule's documentation. If truly a false positive, silence just that line with `// oxlint-disable-next-line <rule-name>` (see https://oxc.rs/docs/guide/usage/linter/ignore-comments.html) and an explanatory comment — don't disable broadly, and don't reach for a repo-wide config override since none exists here by design.

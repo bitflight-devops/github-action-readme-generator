@@ -151,7 +151,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: package.json
+          sparse-checkout: /package.json
           sparse-checkout-cone-mode: false
 
       - name: Download published tarball
@@ -163,8 +163,8 @@ jobs:
           # The registry can lag briefly behind the publish; retry the whole sequence.
           for _ in 1 2 3 4 5 6; do
             rm -f ./*.tgz
-            if expected=$(npm view "$spec" dist.integrity) \
-              && npm pack "$spec" --silent \
+            if expected=$(npm view --prefer-online "$spec" dist.integrity) \
+              && npm pack --prefer-online "$spec" --silent \
               && test "$expected" = "sha512-$(openssl dgst -sha512 -binary ./*.tgz | base64 -w0)"; then
               exit 0
             fi

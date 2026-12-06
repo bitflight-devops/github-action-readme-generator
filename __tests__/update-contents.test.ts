@@ -93,6 +93,10 @@ More content.
       expect(toc('## <<b>b>x\n')).toEqual(['- [<<b>b>x](#x)']);
     });
 
+    it('strips nested HTML comments completely', () => {
+      expect(toc('## <!<!-- x -->-- y -->z\n')).toEqual(['- [<!<!-- x -->-- y -->z](#z)']);
+    });
+
     // Each pair is [heading source, text GitHub renders for it]; the anchor
     // expected is github-slugger's for the rendered text.
     it('slugs the rendered text of tricky markup like GitHub', () => {

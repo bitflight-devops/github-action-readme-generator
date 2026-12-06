@@ -52,6 +52,22 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 /**
+ * Removes HTML comments, repeating until none remain so removal cannot
+ * assemble a new comment opener from the surrounding text.
+ * @param text - Heading source.
+ * @returns {string} The text without comments.
+ */
+function stripHtmlComments(text: string): string {
+  let previous: string;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replaceAll(/<!--[\s\S]*?-->/g, '');
+  } while (current !== previous);
+  return current;
+}
+
+/**
  * Removes inline HTML tags, repeating until nothing changes so that nested
  * input such as `<scr<b>ipt>` cannot leave a tag behind.
  * @param {string} text - Text that may contain tags.
@@ -107,14 +123,14 @@ function renderHeadingText(source: string, refs: ReadonlySet<string>): string {
   const codeSpans: string[] = [];
   const rendered = removeImages(
     stripHtmlTags(
-      source
-        .trim()
-        .replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code: string) => {
-          codeSpans.push(code);
-          return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
-        })
-        .replaceAll(/<!--[\s\S]*?-->/g, '') // inline HTML comments
-        .replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, '$1'), // autolinks
+      stripHtmlComments(
+        source
+          .trim()
+          .replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code: string) => {
+            codeSpans.push(code);
+            return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
+          }),
+      ).replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, '$1'), // autolinks
     ),
     refs,
   )

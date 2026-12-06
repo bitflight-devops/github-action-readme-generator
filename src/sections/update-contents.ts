@@ -67,8 +67,8 @@ function renderHeadingText(source: string): string {
  * @param {string} content - The markdown content.
  * @returns {Array<{level: number, text: string}>} Array of header objects.
  */
-function extractHeaders(content: string): { level: number; text: string }[] {
-  const headers: { level: number; text: string }[] = [];
+function extractHeaders(content: string): { level: number; text: string; slugText: string }[] {
+  const headers: { level: number; text: string; slugText: string }[] = [];
   const lines = content.split('\n');
   let codeFence: string | undefined;
 
@@ -89,9 +89,17 @@ function extractHeaders(content: string): { level: number; text: string }[] {
 
     const headerMatch = /^ {0,3}(#{1,6})[ \t]+(.+)$/.exec(line);
     if (headerMatch) {
-      const text = renderHeadingText(headerMatch[2].replace(/\s+#+\s*$/, ''));
-      if (text) {
-        headers.push({ level: headerMatch[1].length, text });
+      const source = headerMatch[2].replace(/\s+#+\s*$/, '');
+      // Display text keeps the author's inline code and emphasis; only images
+      // and link syntax are reduced. The anchor comes from the fully rendered text.
+      const text = source
+        .replaceAll(/<img[^>]*>/g, '')
+        .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '')
+        .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1')
+        .trim();
+      const slugText = renderHeadingText(source);
+      if (text && slugText) {
+        headers.push({ level: headerMatch[1].length, text, slugText });
       }
     }
   }
@@ -117,7 +125,7 @@ export default function updateContents(
     const used = new Set<string>();
     const nextSuffix = new Map<string, number>();
     const slugged = headers.map((h) => {
-      const base = headerToAnchor(h.text);
+      const base = headerToAnchor(h.slugText);
       let anchor = base;
       while (used.has(anchor)) {
         const suffix = (nextSuffix.get(base) ?? 0) + 1;

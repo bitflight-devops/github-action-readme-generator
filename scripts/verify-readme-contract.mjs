@@ -900,13 +900,19 @@ const expectedContents = async () => {
     }
     const match = /^ {0,3}(#{1,6})[ \t]+(.+)$/.exec(line);
     if (!match) continue;
-    const text = renderHeadingText(match[2].replace(/\s+#+\s*$/, ''));
-    if (text) headers.push({ level: match[1].length, text });
+    const source = match[2].replace(/\s+#+\s*$/, '');
+    const text = source
+      .replaceAll(/<img[^>]*>/g, '')
+      .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '')
+      .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1')
+      .trim();
+    const slugText = renderHeadingText(source);
+    if (text && slugText) headers.push({ level: match[1].length, text, slugText });
   }
   // Slugs come from github-slugger, the independent oracle, over every
   // heading in document order; only then is the TOC subset taken.
   const slugger = new GithubSlugger();
-  const slugged = headers.map((h) => ({ ...h, anchor: slugger.slug(h.text) }));
+  const slugged = headers.map((h) => ({ ...h, anchor: slugger.slug(h.slugText) }));
   const tocHeaders = slugged.filter(
     ({ level, text }) => level >= 2 && !text.toLowerCase().includes('contents'),
   );

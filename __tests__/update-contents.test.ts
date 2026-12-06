@@ -104,10 +104,10 @@ More content.
 
     it('slugs the rendered heading text', () => {
       expect(toc('## <b>Bold</b> _em_ **strong** *it*\n')).toEqual([
-        '- [Bold em strong it](#bold-em-strong-it)',
+        '- [<b>Bold</b> _em_ **strong** *it*](#bold-em-strong-it)',
       ]);
-      expect(toc('## A &amp; B\n')).toEqual(['- [A & B](#a--b)']);
-      expect(toc('## [Link][ref] text\n')).toEqual(['- [Link text](#link-text)']);
+      expect(toc('## A &amp; B\n')).toEqual(['- [A &amp; B](#a--b)']);
+      expect(toc('## [Link][ref] text\n')).toEqual(['- [[Link][ref] text](#link-text)']);
       expect(toc('## snake_case_name\n')).toEqual(['- [snake_case_name](#snake_case_name)']);
       expect(toc('   ## Indented\n')).toEqual(['- [Indented](#indented)']);
     });

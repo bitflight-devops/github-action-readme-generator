@@ -41,7 +41,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
     // Oxfmt formats Markdown/YAML; rumdl does prose/structure linting
     // separately. No Oxfmt equivalent exists for shell scripts or
     // package.json, so neither is reformatted on commit.
-    "*.{md,yaml,yml}": "vp fmt --write",
+    "*.{md,yaml,yml}": "vp fmt --write --no-error-on-unmatched-pattern",
   },
 
   // Two entries sharing the same source: a self-contained CLI binary and an

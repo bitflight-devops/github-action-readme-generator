@@ -52,7 +52,7 @@ jobs:
 
       - name: Install compatible Nodejs version
         id: setup-node
-        uses: ./.github/actions/setup-node
+        uses: ./.github/actions/setup-node  # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ syntax; adopt once actionlint supports it
         with:
           version: ${{ matrix.node-version }}
 
@@ -102,7 +102,7 @@ jobs:
       id-token: write
       attestations: write # a called workflow cannot exceed its caller's permissions
       contents: write
-    uses: ./.github/workflows/deploy.yml
+    uses: ./.github/workflows/deploy.yml  # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ syntax; adopt once actionlint supports it
     with:
       ref: ${{ github.head_ref || github.ref }}
     secrets:

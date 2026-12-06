@@ -53,7 +53,7 @@ jobs:
       SKIP_PREFLIGHT_CHECK: true
       RELEASE_NODE_VERSION: '26.13.1'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1  # zizmor: ignore[artipacked] semantic-release and the Configure Git fetch rely on the persisted credential; release path runs only on main
         with:
           ref: ${{ inputs.sha }}
           token: ${{ secrets.RELEASE_TOKEN }}
@@ -68,7 +68,7 @@ jobs:
         run: echo "RELEASE_COMPAT_NODE=$(command -v node)" >> "$GITHUB_ENV"
 
       - name: Install Node for build and publication
-        uses: ./.github/actions/setup-node
+        uses: ./.github/actions/setup-node  # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ syntax; adopt once actionlint supports it
         with:
           version: ${{ env.RELEASE_NODE_VERSION }}
 

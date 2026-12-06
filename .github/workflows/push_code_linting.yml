@@ -38,7 +38,7 @@ jobs:
 
       - name: Install compatible Nodejs version
         id: setup-node
-        uses: ./.github/actions/setup-node
+        uses: ./.github/actions/setup-node  # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ syntax; adopt once actionlint supports it
 
       - name: Install Deps
         run: npm install

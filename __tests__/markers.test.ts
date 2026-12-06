@@ -183,8 +183,8 @@ describe('diagnoseMarkers', () => {
     ]);
   });
 
-  // README.example.md carries a `[.github/ghadocs/examples/]` marker that
-  // nothing fills, and other tools use the same comment syntax.
+  // READMEs carry path-style markers that nothing here fills, and other
+  // tools use the same comment syntax.
   it('ignores a marker name that is not close to any section', () => {
     const source = [
       '<!-- start title -->',

@@ -99,7 +99,7 @@ jobs:
       # - package.json or GitHub releases/tags (for version)
       # If auto-detection fails, the test should FAIL to expose the bug
       - name: Run action against test repository (testing auto-detection)
-        uses: ./action-under-test  # zizmor: ignore[self-repository] checked-out PR code at a runtime path, not a repository path
+        uses: ./action-under-test  # zizmor: ignore[self-repository] action under test is checked out into action-under-test/ at runtime; $/ cannot address it (actionlint 1.7.12 also rejects $/)
         with:
           action: test-repo/${{ matrix.action_path }}
           readme: test-repo/${{ matrix.readme_path }}
@@ -274,7 +274,7 @@ jobs:
         run: cp "${{ matrix.readme_path }}" README.pass1.md
 
       - name: Generation pass 2
-        uses: ./action-under-test  # zizmor: ignore[self-repository] checked-out PR code at a runtime path, not a repository path
+        uses: ./action-under-test  # zizmor: ignore[self-repository] action under test is checked out into action-under-test/ at runtime; $/ cannot address it (actionlint 1.7.12 also rejects $/)
         with:
           action: test-repo/${{ matrix.action_path }}
           readme: test-repo/${{ matrix.readme_path }}
@@ -284,7 +284,7 @@ jobs:
         run: cp "${{ matrix.readme_path }}" README.pass2.md
 
       - name: Generation pass 3
-        uses: ./action-under-test  # zizmor: ignore[self-repository] checked-out PR code at a runtime path, not a repository path
+        uses: ./action-under-test  # zizmor: ignore[self-repository] action under test is checked out into action-under-test/ at runtime; $/ cannot address it (actionlint 1.7.12 also rejects $/)
         with:
           action: test-repo/${{ matrix.action_path }}
           readme: test-repo/${{ matrix.readme_path }}

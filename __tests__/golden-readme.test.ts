@@ -96,10 +96,19 @@ describe('golden README', () => {
     vi.unstubAllEnvs();
   });
 
+  /** Replaces every start/end marker pair and what lies between them with a token. */
+  const stripSpans = (readme: string): string =>
+    readme.replaceAll(/<!-- start (\w+) -->[\s\S]*?<!-- end \1 -->/g, '[span $1]');
+
   it('matches the stored expected README exactly', async () => {
     const generated = await generate();
 
     if (process.env.UPDATE_GOLDEN === '1') {
+      if (process.env.CI) {
+        throw new Error(
+          'UPDATE_GOLDEN must not be set in CI: the golden file may not rewrite itself.',
+        );
+      }
       fs.writeFileSync(EXPECTED_PATH, generated);
     }
 
@@ -110,8 +119,32 @@ describe('golden README', () => {
     const generated = await generate();
     const input = fs.readFileSync(path.join(FIXTURE_DIR, 'README.input.md'), 'utf8');
 
-    for (const line of input.split('\n').filter((l) => l && !l.startsWith('<!--'))) {
-      expect(generated).toContain(line);
-    }
+    expect(stripSpans(generated)).toBe(stripSpans(input));
+  });
+
+  it('keeps CRLF throughout a CRLF README, with the same content as LF', async () => {
+    const input = fs.readFileSync(path.join(FIXTURE_DIR, 'README.input.md'), 'utf8');
+    fs.writeFileSync(path.join(tempDir, 'README.md'), input.replaceAll('\n', '\r\n'));
+
+    const generated = await generate();
+
+    expect(generated).toBe(
+      fs.readFileSync(EXPECTED_PATH, 'utf8').replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'),
+    );
+  });
+
+  it('handles an action with no inputs and no outputs', async () => {
+    fs.writeFileSync(
+      path.join(tempDir, 'action.yml'),
+      'name: Bare Action\ndescription: Declares nothing.\nruns:\n  using: node20\n  main: index.js\n',
+    );
+    const input = fs.readFileSync(path.join(FIXTURE_DIR, 'README.input.md'), 'utf8');
+
+    const generated = await generate();
+
+    expect(stripSpans(generated)).toBe(stripSpans(input));
+    expect(generated).toContain('Declares nothing.');
+    expect(generated).toContain('golden-owner/golden-repo@v1.2.3');
+    expect(generated).not.toMatch(/undefined|ERROR/);
   });
 });

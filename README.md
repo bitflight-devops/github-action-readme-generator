@@ -185,8 +185,8 @@ Use `pre-commit autoupdate` to move to newer releases. Do not use the moving `v2
 The hook runs on every commit because the action and README paths are configurable. Staged filenames are not passed to the generator. Pass CLI options through `args` when needed:
 
 ```yaml
-- id: github-action-readme-generator
-  args: [--readme, docs/ACTION.md]
+      - id: github-action-readme-generator
+        args: [--readme, docs/ACTION.md]
 ```
 
 Configuration is still read from the consumer repository's `.ghadocs.json`; there is no separate configuration-file path option.
@@ -278,7 +278,7 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 <!-- start usage -->
 
 ```yaml
-- uses: bitflight-devops/github-action-readme-generator@v2.1.7
+- uses: bitflight-devops/github-action-readme-generator@v2.1.6
   with:
     # Description: The absolute or relative path to the `action.yml` file to read in
     # from.

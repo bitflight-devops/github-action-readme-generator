@@ -33,6 +33,22 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 /**
+ * Removes inline HTML tags, repeating until nothing changes so that nested
+ * input such as `<scr<b>ipt>` cannot leave a tag behind.
+ * @param {string} text - Text that may contain tags.
+ * @returns {string} The text without tags.
+ */
+function stripHtmlTags(text: string): string {
+  let previous: string;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replaceAll(/<\/?[A-Za-z][^>]*>/g, '');
+  } while (current !== previous);
+  return current;
+}
+
+/**
  * Reduces heading source to the text GitHub renders, which is what its anchor
  * is computed from: images dropped, links and reference links reduced to their
  * text, code spans and emphasis delimiters removed, inline HTML tags removed,
@@ -41,13 +57,12 @@ const NAMED_ENTITIES: Record<string, string> = {
  * @returns {string} The rendered text.
  */
 function renderHeadingText(source: string): string {
-  return source
+  return stripHtmlTags(source)
     .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '') // ![alt](src)
     .replaceAll(/!\[[^\]]*]\[[^\]]*]/g, '') // ![alt][ref]
     .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1') // [x](url)
     .replaceAll(/\[([^\]]+)]\[[^\]]*]/g, '$1') // [x][ref]
     .replaceAll(/(`+)(.+?)\1/g, '$2') // `code`
-    .replaceAll(/<\/?[A-Za-z][^>]*>/g, '') // inline HTML tags
     .replaceAll(/(\*\*|__)(.+?)\1/g, '$2') // strong
     .replaceAll(/\*(.+?)\*/g, '$1') // emphasis
     .replaceAll(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, '$1') // _emphasis_

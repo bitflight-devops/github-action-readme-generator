@@ -861,14 +861,22 @@ for (const name of ['title', 'description', 'branding']) {
 
 const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0' };
 /** Mirrors `renderHeadingText` in `src/sections/update-contents.ts`. */
+const stripHtmlTags = (text) => {
+  let previous;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replaceAll(/<\/?[A-Za-z][^>]*>/g, '');
+  } while (current !== previous);
+  return current;
+};
 const renderHeadingText = (source) =>
-  source
+  stripHtmlTags(source)
     .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '')
     .replaceAll(/!\[[^\]]*]\[[^\]]*]/g, '')
     .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1')
     .replaceAll(/\[([^\]]+)]\[[^\]]*]/g, '$1')
     .replaceAll(/(`+)(.+?)\1/g, '$2')
-    .replaceAll(/<\/?[A-Za-z][^>]*>/g, '')
     .replaceAll(/(\*\*|__)(.+?)\1/g, '$2')
     .replaceAll(/\*(.+?)\*/g, '$1')
     .replaceAll(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, '$1')

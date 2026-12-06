@@ -88,6 +88,11 @@ More content.
       expect(toc('## 🚀 Launch\n')).toEqual(['- [🚀 Launch](#-launch)']);
     });
 
+    it('strips nested HTML tags completely', () => {
+      expect(toc('## <scr<b>ipt>alert\n')).toEqual(['- [<scr<b>ipt>alert](#iptalert)']);
+      expect(toc('## <<b>b>x\n')).toEqual(['- [<<b>b>x](#x)']);
+    });
+
     it('strips a closing ATX sequence', () => {
       expect(toc('## Foo ##\n')).toEqual(['- [Foo](#foo)']);
     });

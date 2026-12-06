@@ -32,6 +32,8 @@ jobs:
           persist-credentials: false
 
       - name: Run zizmor
+        # Gating. Online audits (impostor-commit, known-vulnerable-actions) can fail
+        # this job on unrelated .github PRs when a new advisory lands for a pinned action.
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           version: 1.32.0

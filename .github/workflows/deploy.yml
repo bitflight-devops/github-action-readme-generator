@@ -44,6 +44,9 @@ jobs:
   deploy:
     name: Deploy NPM build
     runs-on: ubuntu-latest
+    outputs:
+      # Set only when semantic-release created a release commit.
+      released-version: ${{ steps.release.outputs.version }}
     env:
       GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
       GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
@@ -116,4 +119,47 @@ jobs:
           npm run generate-docs
           git commit -n -m 'build(release): bundle distribution files'
 
-      - run: npm run semantic-release
+      - name: Publish release
+        id: release
+        run: |
+          before=$(git rev-parse HEAD)
+          npm run semantic-release
+          # @semantic-release/git commits the released version; HEAD is
+          # unchanged when no release was due.
+          if [ "$(git rev-parse HEAD)" != "$before" ]; then
+            echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          fi
+
+  attest:
+    name: Attest published npm tarball
+    needs: deploy
+    if: needs.deploy.outputs.released-version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # sign the attestation with the workflow's OIDC identity
+      attestations: write # store the attestation for this repository
+    env:
+      RELEASED_VERSION: ${{ needs.deploy.outputs.released-version }}
+    steps:
+      # Attest the bytes consumers install, not a local re-pack: fetch the
+      # tarball from the registry and check it against the registry's integrity.
+      - name: Download published tarball
+        run: |
+          mkdir -p tarball
+          cd tarball
+          spec="github-action-readme-generator@${RELEASED_VERSION}"
+          # The registry can lag briefly behind the publish.
+          for attempt in 1 2 3 4 5 6; do
+            expected=$(npm view "$spec" dist.integrity 2>/dev/null) && break
+            sleep 10
+          done
+          test -n "${expected:-}"
+          npm pack "$spec" --silent
+          actual="sha512-$(openssl dgst -sha512 -binary ./*.tgz | base64 -w0)"
+          test "$expected" = "$actual"
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: tarball/*.tgz

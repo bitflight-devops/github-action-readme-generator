@@ -617,7 +617,7 @@ describe('README contract verifier regressions', () => {
     const emptyInputs = README.replace(
       /<!-- start inputs -->[\s\S]*?<!-- end inputs -->/,
       '<!-- start inputs -->\n<!-- end inputs -->',
-    ).replace("  with:\n    # Description: A \\| B\n    # \n    path: ''\n", '  with:\n');
+    ).replace("  with:\n    # Description: A \\| B\n    # \n    path: ''\n", '');
     const readme = emptyInputs.replace(
       `<!-- start ${name} -->\n`,
       `<!-- start ${name} -->\nstale prose\n`,
@@ -625,7 +625,7 @@ describe('README contract verifier regressions', () => {
     expect(() => verify(readme, action)).toThrow();
   });
 
-  it('requires the generated bare with property when the action has no inputs', () => {
+  it('requires no with property when the action has no inputs', () => {
     const action = ACTION.replace(/inputs:\n[\s\S]*?runs:/, 'runs:');
     const readme = README.replace(
       "  with:\n    # Description: A \\| B\n    # \n    path: ''\n",
@@ -635,9 +635,14 @@ describe('README contract verifier regressions', () => {
       '<!-- start inputs -->\n<!-- end inputs -->',
     );
 
-    expect(verify(readme, action)).toContain('All contract checks passed');
-    expect(() => verify(readme.replace('  with:\n', ''), action)).toThrow();
+    const zeroInput = readme.replace('  with:\n', '');
+    expect(verify(zeroInput, action)).toContain('All contract checks passed');
+    expect(() => verify(readme, action)).toThrow();
     expect(() => verify(readme.replace('  with:\n', '  with: {}\n'), action)).toThrow();
+  });
+
+  it('rejects a usage step missing with when the action declares inputs', () => {
+    expect(() => verify(README.replace(/  with:\n[\s\S]*?path: ''\n/, ''))).toThrow();
   });
 
   it('rejects a duplicate row when declarations remain', () => {

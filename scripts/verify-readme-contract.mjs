@@ -7,7 +7,7 @@
  * the target's own `action.yml`:
  *
  *   1. every declared input reaches the usage block, inside a fenced yaml
- *      `with:` mapping, under a resolved `uses: owner/repo@version` line;
+ *      `with:` mapping (omitted when the action declares none), under a resolved `uses: owner/repo@version` line;
  *   2. every input that declares a default has that default carried into the
  *      usage block as a `# Default:` comment;
  *   3. the inputs table carries a row per input whose description, default and
@@ -501,7 +501,8 @@ if (usage === null) {
             ? candidate
             : null;
         if (step !== null) {
-          const expectedStepKeys = ['uses', 'with'];
+          // A zero-input action has no `with:` stanza: a bare one parses as null.
+          const expectedStepKeys = inputKeys.length === 0 ? ['uses'] : ['uses', 'with'];
           const stepKeys = Object.keys(step);
           const hasExactStepKeys =
             stepKeys.length === expectedStepKeys.length &&
@@ -549,10 +550,14 @@ if (usage === null) {
 
   if (step === null) {
     skip('no parsed step, skipping the `with:` and input checks');
+  } else if (inputKeys.length === 0) {
+    if (hasWith) {
+      fail('the zero-input usage step carries a `with:` property, which the generator omits');
+    } else {
+      ok('the zero-input usage step carries no `with:` property');
+    }
   } else if (!hasWith) {
     fail('the usage step carries no generated `with:` property');
-  } else if (inputKeys.length === 0 && step.with !== null) {
-    fail('the zero-input usage step does not carry the generated bare `with:`');
   } else if (withMapping === null && inputKeys.length > 0) {
     fail('the usage step declares inputs but carries no `with:` mapping');
   } else {

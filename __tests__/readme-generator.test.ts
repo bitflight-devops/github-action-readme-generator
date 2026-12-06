@@ -163,7 +163,11 @@ describe('ReadmeGenerator', () => {
       ['false', false, false],
       ['the string "false"', 'false', false],
     ])('passes prettier=%s through to dumpToFile as %s', async (_label, configured, expected) => {
-      vi.mocked(mockInputs.config.get).mockReturnValue(configured);
+      // Only `prettier` carries the value; every other key, the opt-in
+      // dry-run flags included, is unset.
+      vi.mocked(mockInputs.config.get).mockImplementation((key?: string) =>
+        key === 'prettier' ? configured : undefined,
+      );
       readmeGenerator.updateSections = vi.fn().mockReturnValue([]);
       readmeGenerator.resolveUpdates = vi.fn().mockResolvedValue({});
       readmeGenerator.outputSections = vi.fn();

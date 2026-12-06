@@ -65,6 +65,26 @@ argvOptions[ConfigKeys.Save] = {
 };
 
 /**
+ * Dry run option configuration. Opt-in: unset means off.
+ */
+argvOptions[ConfigKeys.DryRun] = {
+  alias: ['dry-run'],
+  describe: 'Generate in memory and write nothing: no README, branding svg or config file',
+  parseValues: true,
+  type: 'boolean',
+};
+
+/**
+ * Show diff option configuration. Opt-in: unset means off.
+ */
+argvOptions[ConfigKeys.ShowDiff] = {
+  alias: ['show-diff'],
+  describe: 'Print a unified diff of the README changes the run makes or would make',
+  parseValues: true,
+  type: 'boolean',
+};
+
+/**
  * Paths action option configuration.
  * @property {string | string[]} alias - Alias(es) for the pathsAction option.
  * @property {string} type - Type of the pathsAction option.
@@ -464,6 +484,8 @@ const SECTION_LIST_KEYS = new Set(['sections']);
  */
 const BOOLEAN_KEYS: ReadonlySet<string> = new Set<string>([
   ConfigKeys.Save,
+  ConfigKeys.DryRun,
+  ConfigKeys.ShowDiff,
   ConfigKeys.Prettier,
   ConfigKeys.VersioningEnabled,
   ConfigKeys.BrandingAsTitlePrefix,

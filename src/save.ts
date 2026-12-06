@@ -6,6 +6,7 @@
  */
 
 import { GHActionDocsConfig } from './config.js';
+import { isDryRunEnabled } from './helpers.js';
 import type Inputs from './inputs.js';
 import type LogTask from './logtask/index.js';
 
@@ -14,6 +15,10 @@ import type LogTask from './logtask/index.js';
  * @param {Inputs} inputs - the inputs class
  */
 export default async function save(inputs: Inputs, log: LogTask): Promise<void> {
+  if (isDryRunEnabled(inputs)) {
+    log.info('Dry run: config file not saved');
+    return;
+  }
   const docsConfig = new GHActionDocsConfig();
   docsConfig.loadInputs(inputs);
   if (inputs.config.get().save === true) {

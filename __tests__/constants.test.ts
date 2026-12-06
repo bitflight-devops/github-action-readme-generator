@@ -76,6 +76,8 @@ describe('ConfigKeys', () => {
       TitlePrefix: 'title_prefix',
       Prettier: 'prettier',
       Save: 'save',
+      DryRun: 'dry_run',
+      ShowDiff: 'show_diff',
       pathsAction: 'paths:action',
       pathsReadme: 'paths:readme',
       BrandingSvgPath: 'branding_svg_path',

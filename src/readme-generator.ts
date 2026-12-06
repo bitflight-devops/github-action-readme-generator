@@ -6,10 +6,13 @@
  * Finally, it saves the updated README.md file and calls the 'save' function.
  */
 
+import path from 'node:path';
+
 import * as core from '@actions/core';
 
-import { README_SECTIONS, type ReadmeSection } from './constants.js';
-import { isPrettierEnabled } from './helpers.js';
+import { ConfigKeys, README_SECTIONS, type ReadmeSection } from './constants.js';
+import { unifiedDiff } from './diff.js';
+import { isDryRunEnabled, isPrettierEnabled, isShowDiffEnabled } from './helpers.js';
 import type Inputs from './inputs.js';
 import type LogTask from './logtask/index.js';
 import { diagnoseMarkers } from './markers.js';
@@ -105,8 +108,32 @@ export class ReadmeGenerator {
     const sectionPromises = this.updateSections(providedSections);
     const sections = await this.resolveUpdates(sectionPromises);
 
-    this.outputSections(sections);
+    const prettier = isPrettierEnabled(this.inputs);
+    const dryRun = isDryRunEnabled(this.inputs);
+    const showDiff = isShowDiffEnabled(this.inputs);
+    const editor = this.inputs.readmeEditor;
 
-    return this.inputs.readmeEditor.dumpToFile(isPrettierEnabled(this.inputs));
+    // Neither flag set is the original path, untouched.
+    if (!dryRun && !showDiff) {
+      this.outputSections(sections);
+      return editor.dumpToFile(prettier);
+    }
+
+    // `renderContent` decides the final bytes once; `dumpToFile` then writes
+    // those same bytes, because rendering leaves nothing further to format.
+    const rendered = await editor.renderContent(prettier);
+    if (showDiff) {
+      const readmePath = String(this.inputs.config.get(ConfigKeys.pathsReadme) ?? 'README.md');
+      const name = path.basename(readmePath);
+      process.stdout.write(
+        unifiedDiff(editor.getOriginalContent(), rendered, `a/${name}`, `b/${name}`),
+      );
+    }
+    if (dryRun) {
+      this.log.info('Dry run: no files were written');
+      return;
+    }
+    this.outputSections(sections);
+    return editor.dumpToFile(prettier);
   }
 }

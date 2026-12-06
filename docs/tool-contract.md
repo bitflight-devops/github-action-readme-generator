@@ -100,6 +100,16 @@ A marker the generation writes into a span is reported separately, because it
 competes to be that section's boundary on the next run. It fails the check when
 that section has a pair to steal, and is a warning when it has none.
 
+## Dry run and diff are opt-in
+
+`--dry-run` and `--show-diff` default to off, and with both unset the run takes
+the original path: nothing about output or exit status differs. A dry run
+renders the README through the same `renderContent` that `dumpToFile` writes, so
+a preview cannot differ from a write. It skips every file the tool creates: the
+README, the branding SVG (and its directory), `.ghadocs.json`, and the
+`sections` and `readme_after` action outputs. Any new write path must check
+`isDryRunEnabled`.
+
 ## Convergence uses passes 2 and 3
 
 Run three consecutive generations without external changes and compare passes

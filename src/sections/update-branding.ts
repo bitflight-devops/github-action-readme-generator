@@ -10,6 +10,7 @@ import {
   isValidIcon,
   type ReadmeSection,
 } from '../constants.js';
+import { isDryRunEnabled } from '../helpers.js';
 import type Inputs from '../inputs.js';
 import LogTask from '../logtask/index.js';
 import SVGEditor from '../svg-editor.mjs';
@@ -129,7 +130,8 @@ export function generateImgMarkup(
   const result = `<img src="${svgPath}" width="${width}" align="center" alt="branding<icon:${iconName} color:${brandColor}>" />`;
 
   if (svgPath) {
-    if (!writeImage) {
+    // A dry run composes the same markup but writes no image file.
+    if (!writeImage || isDryRunEnabled(inputs)) {
       return result;
     }
     log.info(`Generating action.yml branding image for ${iconName}`);

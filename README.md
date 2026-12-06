@@ -118,6 +118,8 @@ apply to the CLI and the Action alike.
 | --branding_as_title_prefix, --branding_prefix              | Use the branding svg as a prefix for the README title                                     | `true`                         |
 | --save                                                     | Save this config to `.ghadocs.json`                                                       | `false`                        |
 | --debug_config, --debug_nconf                              | Print out the resolved config with all values, then continue                              | off                            |
+| --dry-run                                                  | Generate in memory and write nothing: no README, svg or config file                       | off                            |
+| --show-diff                                                | Print a unified diff of the README changes the run makes or would make                    | off                            |
 
 To write the generated sections exactly as the tool composed them, pass the flag
 explicitly:
@@ -125,6 +127,16 @@ explicitly:
 ```sh
 npx github-action-readme-generator --pretty=false
 ```
+
+To preview a run without changing anything on disk, combine the two opt-in flags:
+
+```sh
+npx github-action-readme-generator --dry-run --show-diff
+```
+
+`--dry-run` skips every write: the README, the branding SVG and its directory,
+and `.ghadocs.json`. The exit status is unchanged. `--show-diff` on its own
+prints the same diff and then writes as usual.
 
 ### Stand Alone Usage - if you have a Docker Action
 
@@ -173,8 +185,8 @@ Use `pre-commit autoupdate` to move to newer releases. Do not use the moving `v2
 The hook runs on every commit because the action and README paths are configurable. Staged filenames are not passed to the generator. Pass CLI options through `args` when needed:
 
 ```yaml
-      - id: github-action-readme-generator
-        args: [--readme, docs/ACTION.md]
+- id: github-action-readme-generator
+  args: [--readme, docs/ACTION.md]
 ```
 
 Configuration is still read from the consumer repository's `.ghadocs.json`; there is no separate configuration-file path option.
@@ -266,7 +278,7 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 <!-- start usage -->
 
 ```yaml
-- uses: bitflight-devops/github-action-readme-generator@v2.1.6
+- uses: bitflight-devops/github-action-readme-generator@v2.1.7
   with:
     # Description: The absolute or relative path to the `action.yml` file to read in
     # from.

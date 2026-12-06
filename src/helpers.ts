@@ -431,6 +431,27 @@ export function isPrettierEnabled(inputs: Inputs): boolean {
   return prettier === undefined || prettier === true || prettier === 'true';
 }
 
+/**
+ * Whether `--dry-run` asked for a run that writes nothing. Opt-in: unset, or
+ * anything but `true`, is off, so existing runs behave exactly as before.
+ * @param {Inputs} inputs - The resolved inputs to read the flag from.
+ * @returns {boolean} True when no file may be written.
+ */
+export function isDryRunEnabled(inputs: Inputs): boolean {
+  const value = inputs.config.get(ConfigKeys.DryRun);
+  return value === true || value === 'true';
+}
+
+/**
+ * Whether `--show-diff` asked for the README diff to be printed. Opt-in.
+ * @param {Inputs} inputs - The resolved inputs to read the flag from.
+ * @returns {boolean} True when the diff should be printed.
+ */
+export function isShowDiffEnabled(inputs: Inputs): boolean {
+  const value = inputs.config.get(ConfigKeys.ShowDiff);
+  return value === true || value === 'true';
+}
+
 export function getCurrentVersionString(inputs: Inputs): string {
   let versionString = '';
   const log = new LogTask('getCurrentVersionString');

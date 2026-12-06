@@ -1,7 +1,7 @@
 {
   "name": "github-action-readme-generator",
   "displayName": "bitflight-devops/github-action-readme-generator",
-  "version": "2.1.6",
+  "version": "2.1.8",
   "description": "The docs generator for GitHub Actions. Auto-syncs action.yml to README.md with 8 sections: inputs, outputs, usage, badges, branding & more. Works as CLI or GitHub Action.",
   "keywords": [
     "github-actions",
@@ -67,7 +67,7 @@
     "lint:markdown": "rumdl check --config .rumdl.toml .",
     "lint:markdown:fix": "npm run lint:markdown -- --fix",
     "pre-commit": "vp staged && npm run build && npm run generate-docs && npm run lint:markdown",
-    "prepare": "[ -n \"${GITHUB_ACTIONS:-}\" ] || { husky install; command -v vp >/dev/null 2>&1 || curl -fsSL https://viteplus.dev/install.sh | VP_NODE_MANAGER=no bash; }",
+    "prepare": "[ -n \"${GITHUB_ACTIONS:-}\" ] || husky install",
     "semantic-release": "semantic-release",
     "test": "vp test",
     "coverage": "vp test --coverage"
@@ -160,7 +160,7 @@
     "@types/nconf": "^0.10.5",
     "@types/node": "^26.1.1",
     "@vitest/coverage-v8": "5.1.0",
-    "@voidzero-dev/vite-plus-core": "1.5.1",
+    "@voidzero-dev/vite-plus-core": "8.3.8001",
     "commitizen": "^4.3.1",
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "conventional-commits": "^1.6.0",

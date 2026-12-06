@@ -1,0 +1,29 @@
+name: Golden Fixture Action
+author: Fixture Author
+description: A fixture action that exercises every generated README section.
+
+branding:
+  icon: book-open
+  color: yellow
+inputs:
+  token:
+    description: Token used to authenticate, with a | pipe in it.
+    required: true
+  mode:
+    description: |
+      Operating mode.
+      Second line of the description.
+    required: false
+    default: fast
+  verbose:
+    description: Enable verbose logging.
+    required: false
+    default: false
+outputs:
+  result:
+    description: The result of the run
+  report-path:
+    description: Path to the generated report
+runs:
+  using: node20
+  main: index.js

@@ -44,13 +44,16 @@ jobs:
   deploy:
     name: Deploy NPM build
     runs-on: ubuntu-latest
+    outputs:
+      # Set only when semantic-release created a release commit.
+      released-version: ${{ steps.release.outputs.version }}
     env:
       GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
       GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
       SKIP_PREFLIGHT_CHECK: true
       RELEASE_NODE_VERSION: '26.13.1'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1  # zizmor: ignore[artipacked] semantic-release and the Configure Git fetch rely on the persisted credential; release path runs only on main
         with:
           ref: ${{ inputs.sha }}
           token: ${{ secrets.RELEASE_TOKEN }}
@@ -65,7 +68,7 @@ jobs:
         run: echo "RELEASE_COMPAT_NODE=$(command -v node)" >> "$GITHUB_ENV"
 
       - name: Install Node for build and publication
-        uses: ./.github/actions/setup-node
+        uses: ./.github/actions/setup-node  # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ syntax; adopt once actionlint supports it
         with:
           version: ${{ env.RELEASE_NODE_VERSION }}
 
@@ -116,4 +119,61 @@ jobs:
           npm run generate-docs
           git commit -n -m 'build(release): bundle distribution files'
 
-      - run: npm run semantic-release
+      - name: Publish release
+        id: release
+        run: |
+          before=$(git rev-parse HEAD)
+          npm run semantic-release
+          # @semantic-release/git commits the released version; HEAD is
+          # unchanged when no release was due.
+          if [ "$(git rev-parse HEAD)" != "$before" ]; then
+            echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          fi
+
+  attest:
+    name: Attest published npm tarball
+    needs: deploy
+    if: needs.deploy.outputs.released-version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # sign the attestation with the workflow's OIDC identity
+      attestations: write # store the attestation for this repository
+    env:
+      RELEASED_VERSION: ${{ needs.deploy.outputs.released-version }}
+    steps:
+      # semantic-release publishes inside `npm publish`, so the published bytes
+      # never exist as a file in the deploy job. Attest what the registry serves
+      # for this version. The sha512 check below only guards against a corrupted
+      # download; it does not independently prove the registry bytes match the
+      # publish (the registry is the source of both values).
+      - name: Checkout (package.json only, for the package name)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: /package.json
+          sparse-checkout-cone-mode: false
+
+      - name: Download published tarball
+        run: |
+          name=$(node -p "require('./package.json').name")
+          spec="${name}@${RELEASED_VERSION}"
+          mkdir -p tarball
+          cd tarball
+          # The registry can lag briefly behind the publish; retry the whole sequence.
+          for _ in 1 2 3 4 5 6; do
+            rm -f ./*.tgz
+            if expected=$(npm view --prefer-online "$spec" dist.integrity) \
+              && npm pack --prefer-online "$spec" --silent \
+              && test "$expected" = "sha512-$(openssl dgst -sha512 -binary ./*.tgz | base64 -w0)"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Could not fetch and verify $spec from the registry" >&2
+          exit 1
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: tarball/*.tgz

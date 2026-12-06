@@ -130,8 +130,12 @@ export function generateImgMarkup(
   const result = `<img src="${svgPath}" width="${width}" align="center" alt="branding<icon:${iconName} color:${brandColor}>" />`;
 
   if (svgPath) {
+    if (!writeImage) {
+      return result;
+    }
     // A dry run composes the same markup but writes no image file.
-    if (!writeImage || isDryRunEnabled(inputs)) {
+    if (isDryRunEnabled(inputs)) {
+      log.info(`Dry run: would generate action.yml branding image for ${iconName}`);
       return result;
     }
     log.info(`Generating action.yml branding image for ${iconName}`);
@@ -175,7 +179,11 @@ export default function updateBranding(
     );
     inputs.readmeEditor.updateSection(sectionToken, content);
     if (content && content !== '') {
-      log.success('branding svg successfully created');
+      log.success(
+        isDryRunEnabled(inputs)
+          ? 'branding svg would be created'
+          : 'branding svg successfully created',
+      );
     } else {
       log.fail('branding svg failed to be created');
     }

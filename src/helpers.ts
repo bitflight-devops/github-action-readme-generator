@@ -6,6 +6,7 @@ import { context } from '@actions/github';
 import type { PackageJson } from 'types-package-json';
 
 import { ConfigKeys } from './constants.js';
+import { parseFlag } from './flags.js';
 import type Inputs from './inputs.js';
 import LogTask from './logtask/index.js';
 import { unicodeWordMatch } from './unicode-word-match.js';
@@ -432,14 +433,15 @@ export function isPrettierEnabled(inputs: Inputs): boolean {
 }
 
 /**
- * Whether `--dry-run` asked for a run that writes nothing. Opt-in: unset, or
- * anything but `true`, is off, so existing runs behave exactly as before.
+ * Whether `--dry-run` asked for a run that writes nothing. Opt-in: unset and
+ * the recognised off values are off, so existing runs behave exactly as before.
+ * A value that is neither on nor off is reported and treated as on — see
+ * `parseFlag`.
  * @param {Inputs} inputs - The resolved inputs to read the flag from.
  * @returns {boolean} True when no file may be written.
  */
 export function isDryRunEnabled(inputs: Inputs): boolean {
-  const value = inputs.config.get(ConfigKeys.DryRun);
-  return value === true || value === 'true';
+  return parseFlag(inputs.config.get(ConfigKeys.DryRun), '--dry-run');
 }
 
 /**
@@ -448,8 +450,7 @@ export function isDryRunEnabled(inputs: Inputs): boolean {
  * @returns {boolean} True when the diff should be printed.
  */
 export function isShowDiffEnabled(inputs: Inputs): boolean {
-  const value = inputs.config.get(ConfigKeys.ShowDiff);
-  return value === true || value === 'true';
+  return parseFlag(inputs.config.get(ConfigKeys.ShowDiff), '--show-diff');
 }
 
 export function getCurrentVersionString(inputs: Inputs): string {

@@ -71,13 +71,14 @@ export default class ReadmeEditor {
   /**
    * Creates a new instance of `ReadmeEditor`.
    * @param {string} filePath - The path to the README file.
+   * @param {{ dryRun?: boolean }} [options] - A dry run sets no Action outputs.
    */
-  constructor(filePath: string) {
+  constructor(filePath: string, options: { dryRun?: boolean } = {}) {
     this.filePath = filePath;
     try {
       fs.accessSync(filePath);
       const raw = fs.readFileSync(filePath, 'utf8');
-      if (process.env.GITHUB_ACTIONS === 'true') {
+      if (process.env.GITHUB_ACTIONS === 'true' && !options.dryRun) {
         core.setOutput('readme_before', raw);
       }
       this.originalContent = raw;

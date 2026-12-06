@@ -117,6 +117,14 @@ describe('--dry-run and --show-diff', () => {
       expect(printedDiff()).toBe('');
     });
 
+    it('keeps the original log lines', async () => {
+      await run();
+
+      const output = stdout.join('');
+      expect(output).toContain('branding svg successfully created');
+      expect(output).not.toContain('would be created');
+    });
+
     it('keeps every byte outside the markers, including CRLF endings', async () => {
       await run();
 
@@ -169,6 +177,37 @@ describe('--dry-run and --show-diff', () => {
       expect(printedDiff()).toBe('');
     });
 
+    it.each(['YES', 'On', '1', 'True'])('accepts %s as on, case-insensitively', async (value) => {
+      await run({ dry_run: value });
+
+      expect(fs.readFileSync(readmePath, 'utf8')).toBe(README);
+      expect(fs.existsSync(configPath)).toBe(false);
+    });
+
+    it('does not fail open on an unrecognised value: it warns and writes nothing', async () => {
+      await run({ dry_run: 'maybe' });
+
+      expect(fs.readFileSync(readmePath, 'utf8')).toBe(README);
+      expect(fs.existsSync(svgPath)).toBe(false);
+      expect(fs.existsSync(configPath)).toBe(false);
+      expect(stdout.join('')).toContain('Unrecognised value for --dry-run: "maybe"');
+    });
+
+    it.each(['no', 'OFF', '0', 'False'])('accepts %s as off', async (value) => {
+      await run({ dry_run: value });
+
+      expect(fs.readFileSync(readmePath, 'utf8')).not.toBe(README);
+    });
+
+    it('logs what it would create, not what it created', async () => {
+      await run({ dry_run: 'true' });
+
+      const output = stdout.join('');
+      expect(output).toContain('branding svg would be created');
+      expect(output).not.toContain('successfully created');
+      expect(output).not.toContain('Generating action.yml branding image');
+    });
+
     it('accepts the string "false" as off', async () => {
       await run({ dry_run: 'false' });
 
@@ -217,6 +256,34 @@ describe('--dry-run and --show-diff', () => {
       expect(printedDiff()).toMatch(/^@@ /m);
       expect(fs.readFileSync(readmePath, 'utf8')).not.toBe(README);
       expect(fs.existsSync(configPath)).toBe(true);
+    });
+  });
+
+  describe('action outputs', () => {
+    let outputFile: string;
+
+    beforeEach(() => {
+      outputFile = path.join(tempDir, 'github-output.txt');
+      vi.stubEnv('GITHUB_ACTIONS', 'true');
+      vi.stubEnv('GITHUB_OUTPUT', outputFile);
+      fs.writeFileSync(outputFile, '');
+    });
+
+    const outputs = (): string =>
+      fs.existsSync(outputFile) ? fs.readFileSync(outputFile, 'utf8') : '';
+
+    it('are set by a normal run', async () => {
+      await run();
+
+      for (const name of ['readme', 'readme_before', 'readme_after', 'sections']) {
+        expect(outputs()).toContain(`${name}<<`);
+      }
+    });
+
+    it('are all left unset by a dry run', async () => {
+      await run({ dry_run: 'true', show_diff: 'true' });
+
+      expect(outputs()).toBe('');
     });
   });
 });

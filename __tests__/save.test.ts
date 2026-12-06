@@ -17,7 +17,12 @@ function inputsWithSave(saveEnabled: boolean, configPath: string): Inputs {
   };
 
   return {
-    config: { get: vi.fn(() => config) },
+    // `get()` returns the whole config; a named key returns only that key, as nconf does.
+    config: {
+      get: vi.fn((key?: string) =>
+        key === undefined ? config : (config as Record<string, unknown>)[key],
+      ),
+    },
     configPath,
   } as unknown as Inputs;
 }

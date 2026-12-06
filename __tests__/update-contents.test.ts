@@ -93,6 +93,48 @@ More content.
       expect(toc('## <<b>b>x\n')).toEqual(['- [<<b>b>x](#x)']);
     });
 
+    // Each pair is [heading source, text GitHub renders for it]; the anchor
+    // expected is github-slugger's for the rendered text.
+    it('slugs the rendered text of tricky markup like GitHub', () => {
+      const cases: [string, string][] = [
+        ['![alt](s.png) img', ' img'],
+        ['Title ![b](x.png)', 'Title '],
+        ['Foo <br>', 'Foo '],
+        ['[![b](c.png)](http://l) badge', ' badge'],
+        ['The `__init__` method', 'The __init__ method'],
+        ['`Array<T>` type', 'Array<T> type'],
+        ['`<Component>` API', '<Component> API'],
+        ['`&amp;` literal', '&amp; literal'],
+        ['<!-- c --> x', ' x'],
+        ['<http://auto.link>', 'http://auto.link'],
+        ['a &copy; b &#35; &hearts;', 'a \u00A9 b # \u2665'],
+        ['<scr<b>ipt>alert', 'iptalert'],
+      ];
+      const slugger = new GithubSlugger();
+      const readme = cases.map(([source]) => `## ${source}\n`).join('\n');
+      const expected = cases.map(([, rendered]) => slugger.slug(rendered));
+      vi.mocked(mockInputs.readmeEditor.getReadmeContent).mockReturnValue(readme);
+      const links = updateContents(sectionToken, mockInputs)
+        [sectionToken].split('\n')
+        .filter((l) => l.startsWith('-'))
+        .map((l) => /\(#([^)]*)\)$/.exec(l)?.[1]);
+      expect(links).toEqual(expected);
+    });
+
+    it('does not leave an empty link in the TOC text for a linked badge', () => {
+      expect(toc('## [![b](c.png)](http://l) badge\n')).toEqual(['- [badge](#-badge)']);
+    });
+
+    it('ignores headings inside multi-line HTML comments and info-string-backtick fences', () => {
+      expect(toc('## A\n<!--\n## hidden\n-->\n## B\n')).toEqual(['- [A](#a)', '- [B](#b)']);
+      expect(toc('```a`b\n## Heading\n')).toEqual(['- [Heading](#heading)']);
+    });
+
+    it('counts setext headings in duplicate numbering without listing them', () => {
+      expect(toc('Foo\n---\n\n## Foo\n')).toEqual(['- [Foo](#foo-1)']);
+      expect(toc('Foo\n===\n\n## Foo\n')).toEqual(['- [Foo](#foo-1)']);
+    });
+
     it('strips a closing ATX sequence', () => {
       expect(toc('## Foo ##\n')).toEqual(['- [Foo](#foo)']);
     });
@@ -112,14 +154,14 @@ More content.
         '- [<b>Bold</b> _em_ **strong** *it*](#bold-em-strong-it)',
       ]);
       expect(toc('## A &amp; B\n')).toEqual(['- [A &amp; B](#a--b)']);
-      expect(toc('## [Link][ref] text\n')).toEqual(['- [[Link][ref] text](#link-text)']);
+      expect(toc('## [Link][ref] text\n\n[ref]: http://x\n')).toEqual([
+        '- [[Link][ref] text](#link-text)',
+      ]);
+      expect(toc('## [Link][nope] text\n')).toEqual(['- [[Link][nope] text](#linknope-text)']);
       expect(toc('## snake_case_name\n')).toEqual(['- [snake_case_name](#snake_case_name)']);
       expect(toc('   ## Indented\n')).toEqual(['- [Indented](#indented)']);
     });
 
-    // Strings avoid characters where the production class (L, M, N, Pc) and
-    // github-slugger's exact class differ, such as the fraction and
-    // enclosed-letter symbols.
     it('matches github-slugger over tricky headings', () => {
       const texts = [
         'Ünïcödé Héading',
@@ -132,6 +174,11 @@ More content.
         '🚀 Launch',
         '日本語 ガイド',
         'Café ☕ Menu',
+        'H₂O',
+        'x²',
+        '3½ cups',
+        '① circled',
+        'Ⓐ b',
         'v2.0.1 release',
         'Q&A: (FAQ) [1]',
         'Привет мир',
@@ -372,7 +419,7 @@ echo "test"
 
       const result = updateContents(sectionToken, mockInputs);
 
-      expect(result[sectionToken]).toContain('- [Features](#features)');
+      expect(result[sectionToken]).toContain('- [Features](#features-)');
     });
 
     it('should extract text from markdown links in headers', () => {

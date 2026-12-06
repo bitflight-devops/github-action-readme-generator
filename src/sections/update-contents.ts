@@ -19,17 +19,36 @@ import LogTask from '../logtask/index.js';
 function headerToAnchor(text: string): string {
   return text
     .toLowerCase()
-    .replaceAll(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '')
+    .replaceAll(/[^\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\- ]/gu, '')
     .replaceAll(' ', '-');
 }
 
+/**
+ * Named entities decoded in headings. Any other named entity is left as
+ * written (a documented limit); numeric entities are always decoded.
+ */
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: '\u00A0',
+  nbsp: ' ',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  hellip: '…',
+  mdash: '—',
+  ndash: '–',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  hearts: '♥',
+  times: '×',
+  middot: '·',
+  larr: '←',
+  rarr: '→',
 };
 
 /**
@@ -49,20 +68,60 @@ function stripHtmlTags(text: string): string {
 }
 
 /**
+ * Removes images, then links left empty by that (a badge wrapped in a link).
+ * @param {string} text - Heading source.
+ * @returns {string} The text without images and empty links.
+ */
+function removeImages(text: string, refs: ReadonlySet<string>): string {
+  return text
+    .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '') // ![alt](src)
+    .replaceAll(/\[\s*]\([^)]*\)/g, '') // [](url) left by a linked image
+    .replaceAll(/!\[([^\]]*)]\[([^\]]*)]/g, (m: string, label: string, ref: string) =>
+      refs.has(normalizeLabel(ref || label)) ? '' : m,
+    ); // ![alt][ref], only when the reference is defined
+}
+
+/**
+ * Normalises a link reference label the way Markdown matches them.
+ * @param label - The label as written.
+ * @returns The case-folded, whitespace-collapsed label.
+ */
+function normalizeLabel(label: string): string {
+  return label.trim().replaceAll(/\s+/g, ' ').toLowerCase();
+}
+
+const CODE_OPEN = '';
+const CODE_CLOSE = '';
+
+/**
  * Reduces heading source to the text GitHub renders, which is what its anchor
- * is computed from: images dropped, links and reference links reduced to their
- * text, code spans and emphasis delimiters removed, inline HTML tags removed,
- * simple entities and backslash escapes decoded.
+ * is computed from. Code spans are lifted out first so their content is never
+ * touched by the later passes; then comments and tags are removed (autolinks
+ * keep their URL), images and links are reduced, emphasis delimiters, backslash
+ * escapes and entities are resolved. Whitespace is not trimmed after removals,
+ * because GitHub keeps the space a removed image or tag leaves behind.
  * @param {string} source - Heading text as written, without the leading #s.
  * @returns {string} The rendered text.
  */
-function renderHeadingText(source: string): string {
-  return stripHtmlTags(source)
-    .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '') // ![alt](src)
-    .replaceAll(/!\[[^\]]*]\[[^\]]*]/g, '') // ![alt][ref]
-    .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1') // [x](url)
-    .replaceAll(/\[([^\]]+)]\[[^\]]*]/g, '$1') // [x][ref]
-    .replaceAll(/(`+)(.+?)\1/g, '$2') // `code`
+function renderHeadingText(source: string, refs: ReadonlySet<string>): string {
+  const codeSpans: string[] = [];
+  const rendered = removeImages(
+    stripHtmlTags(
+      source
+        .trim()
+        .replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code: string) => {
+          codeSpans.push(code);
+          return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
+        })
+        .replaceAll(/<!--[\s\S]*?-->/g, '') // inline HTML comments
+        .replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, '$1'), // autolinks
+    ),
+    refs,
+  )
+    .replaceAll(/\[((?:[^[\]]|\[[^\]]*])+)]\([^)]*\)/g, '$1') // [x](url)
+    .replaceAll(/\[([^\]]+)]\[([^\]]*)]/g, (m: string, label: string, ref: string) =>
+      refs.has(normalizeLabel(ref || label)) ? label : m,
+    ) // [x][ref], only when the reference is defined
     .replaceAll(/(\*\*|__)(.+?)\1/g, '$2') // strong
     .replaceAll(/\*(.+?)\*/g, '$1') // emphasis
     .replaceAll(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, '$1') // _emphasis_
@@ -71,24 +130,64 @@ function renderHeadingText(source: string): string {
       if (name) return NAMED_ENTITIES[name] ?? m;
       const code = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
       return code > 0 && code <= 0x10_ff_ff ? String.fromCodePoint(code) : m;
-    })
-    .trim();
+    });
+  return rendered.replaceAll(
+    new RegExp(`${CODE_OPEN}(\\d+)${CODE_CLOSE}`, 'g'),
+    (_m, index: string) => codeSpans[Number(index)],
+  );
+}
+
+interface Header {
+  level: number;
+  /** Text shown in the TOC link. */
+  text: string;
+  /** Rendered text the anchor is computed from. */
+  slugText: string;
+  /** Setext headings take part in slug numbering but are not listed in the TOC. */
+  setext?: boolean;
 }
 
 /**
- * Extracts every ATX heading (levels 1-6, indented up to 3 spaces, optional
- * closing #s) outside fenced code, in document order. Setext headings and
- * indented-code headings are not recognised.
+ * Extracts every heading outside fenced code and HTML comment blocks, in
+ * document order: ATX headings (levels 1-6, indented up to 3 spaces, optional
+ * closing #s) and setext headings (one or more paragraph lines underlined by
+ * `===` or `---`). Setext headings are counted for slug numbering so later
+ * duplicates get the right suffix, but they are not listed in the TOC.
+ *
+ * Known limits: headings nested in blockquotes or list items, and indented
+ * code blocks, are not recognised; named entities outside NAMED_ENTITIES are
+ * left undecoded.
  * @param {string} content - The markdown content.
- * @returns {Array<{level: number, text: string}>} Array of header objects.
+ * @returns {Header[]} Array of header objects.
  */
-function extractHeaders(content: string): { level: number; text: string; slugText: string }[] {
-  const headers: { level: number; text: string; slugText: string }[] = [];
+function extractHeaders(content: string): Header[] {
+  const headers: Header[] = [];
   const lines = content.split('\n');
+  const refs = new Set(
+    lines
+      .map((l) => /^ {0,3}\[([^\]]+)]:\s*\S/.exec(l)?.[1])
+      .filter((l: string | undefined) => l !== undefined)
+      .map((l: string) => normalizeLabel(l)),
+  );
   let codeFence: string | undefined;
+  let inComment = false;
+  let paragraph: string[] = [];
+  let index = 0;
 
-  for (const line of lines) {
-    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+  // Front matter is not rendered as Markdown.
+  if (lines[0] === '---') {
+    const end = lines.indexOf('---', 1);
+    if (end > 0) index = end + 1;
+  }
+
+  for (; index < lines.length; index++) {
+    const line = lines[index];
+    if (inComment) {
+      if (line.includes('-->')) inComment = false;
+      continue;
+    }
+    // A backtick fence's info string cannot contain a backtick.
+    const fenceMatch = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line);
     if (codeFence) {
       const fenceCharacter = codeFence[0];
       const closingFence = new RegExp(`^\\s*${fenceCharacter}{${codeFence.length},}\\s*$`);
@@ -99,24 +198,49 @@ function extractHeaders(content: string): { level: number; text: string; slugTex
     }
     if (fenceMatch) {
       codeFence = fenceMatch[1];
+      paragraph = [];
       continue;
     }
 
     const headerMatch = /^ {0,3}(#{1,6})[ \t]+(.+)$/.exec(line);
     if (headerMatch) {
-      const source = headerMatch[2].replace(/\s+#+\s*$/, '');
-      // Display text keeps the author's inline code and emphasis; only images
-      // and link syntax are reduced. The anchor comes from the fully rendered text.
-      const text = source
-        .replaceAll(/<img[^>]*>/g, '')
-        .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '')
-        .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1')
+      paragraph = [];
+      const source = headerMatch[2].replace(/\s+#+\s*$/, '').trim();
+      // Display text keeps the author's inline code and emphasis; only images,
+      // empty links and link syntax are reduced.
+      const text = removeImages(source.replaceAll(/<img[^>]*>/g, ''), refs)
+        .replaceAll(/\[((?:[^[\]]|\[[^\]]*])+)]\([^)]*\)/g, '$1')
         .trim();
-      const slugText = renderHeadingText(source);
+      const slugText = renderHeadingText(source, refs);
       if (text && slugText) {
         headers.push({ level: headerMatch[1].length, text, slugText });
       }
+      continue;
     }
+
+    const setextMatch = /^ {0,3}(=+|-+)[ \t]*$/.exec(line);
+    if (setextMatch && paragraph.length > 0) {
+      const source = paragraph.map((l) => l.trim()).join('\n');
+      const slugText = renderHeadingText(source, refs);
+      if (slugText) {
+        headers.push({
+          level: setextMatch[1][0] === '=' ? 1 : 2,
+          text: source,
+          slugText,
+          setext: true,
+        });
+      }
+      paragraph = [];
+      continue;
+    }
+
+    if (/^\s*$/.test(line) || /^\s*(?:>|[-*+]\s|\d+[.)]\s|\||<)/.test(line)) {
+      paragraph = [];
+    } else {
+      paragraph.push(line);
+    }
+    // An HTML comment left open on this line hides the lines that follow.
+    if (/<!--(?![\s\S]*-->)/.test(line)) inComment = true;
   }
 
   return headers;
@@ -153,7 +277,7 @@ export default function updateContents(
 
     // Filter out the title (h1) and contents section itself
     const tocHeaders = slugged.filter(
-      (h) => h.level >= 2 && !h.text.toLowerCase().includes('contents'),
+      (h) => h.level >= 2 && !h.setext && !h.text.toLowerCase().includes('contents'),
     );
 
     if (tocHeaders.length === 0) {

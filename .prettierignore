@@ -14,3 +14,5 @@ CHANGELOG.md
 package.json
 .ghadocs.json
 package-lock.json
+# Golden fixtures are byte-exact expected output and author text; never reformat
+__tests__/fixtures/golden/

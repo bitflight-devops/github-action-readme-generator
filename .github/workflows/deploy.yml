@@ -33,17 +33,18 @@ concurrency:
   group: ci-${{ inputs.sha }}
   cancel-in-progress: true
 
-permissions:
-  actions: write
-  contents: write # to be able to publish a GitHub release
-  issues: write # to be able to comment on released issues
-  pull-requests: write # to be able to comment on released pull requests
-  id-token: write # to enable use of OIDC for npm provenance
+permissions: {}
 
 jobs:
   deploy:
     name: Deploy NPM build
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write # to be able to publish a GitHub release
+      issues: write # to be able to comment on released issues
+      pull-requests: write # to be able to comment on released pull requests
+      id-token: write # to enable use of OIDC for npm provenance
     outputs:
       # Set only when semantic-release created a release commit.
       released-version: ${{ steps.release.outputs.version }}

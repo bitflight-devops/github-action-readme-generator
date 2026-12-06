@@ -54,6 +54,7 @@ jobs:
         with:
           ref: ${{ inputs.sha }}
           token: ${{ secrets.RELEASE_TOKEN }}
+          persist-credentials: false # semantic-release authenticates its own push with GH_TOKEN
 
       - name: Install minimum supported Node for package smoke
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -65,7 +66,7 @@ jobs:
         run: echo "RELEASE_COMPAT_NODE=$(command -v node)" >> "$GITHUB_ENV"
 
       - name: Install Node for build and publication
-        uses: ./.github/actions/setup-node
+        uses: ./.github/actions/setup-node  # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ syntax; adopt once actionlint supports it
         with:
           version: ${{ env.RELEASE_NODE_VERSION }}
 

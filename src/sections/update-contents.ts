@@ -9,17 +9,18 @@ import type Inputs from '../inputs.js';
 import LogTask from '../logtask/index.js';
 
 /**
- * Converts a header text to a GitHub-compatible anchor link.
+ * Converts a header text to the anchor GitHub renders for it (github-slugger):
+ * lowercase, drop everything except letters, marks, numbers, connector
+ * punctuation, hyphens and spaces, then turn each space into a hyphen. Hyphens
+ * are neither collapsed nor trimmed, so "Setup & Config!" is "setup--config".
  * @param {string} text - The header text to convert.
  * @returns {string} The anchor link.
  */
 function headerToAnchor(text: string): string {
   return text
     .toLowerCase()
-    .replaceAll(/[^\w\s-]/g, '') // Remove special characters except hyphens
-    .replaceAll(/\s+/g, '-') // Replace spaces with hyphens
-    .replaceAll(/-+/g, '-') // Collapse multiple hyphens
-    .replaceAll(/^-|-$/g, ''); // Remove leading/trailing hyphens
+    .replaceAll(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '')
+    .replaceAll(' ', '-');
 }
 
 /**
@@ -93,8 +94,10 @@ export default function updateContents(
       // Find minimum header level for proper indentation
       const minLevel = Math.min(...tocHeaders.map((h) => h.level));
 
-      // Track anchor occurrences to disambiguate duplicates like GitHub does
-      const anchorCounts = new Map<string, number>();
+      // Anchors already handed out; GitHub appends -1, -2, ... to a repeated
+      // slug until it finds one that is free, including explicit "foo-1" headings.
+      const usedAnchors = new Set<string>();
+      const nextSuffix = new Map<string, number>();
 
       // Generate TOC entries
       content.push('## Table of Contents', '');
@@ -103,12 +106,13 @@ export default function updateContents(
         const indent = '  '.repeat(header.level - minLevel);
         const baseAnchor = headerToAnchor(header.text);
 
-        // Track occurrences and compute unique anchor
-        const count = anchorCounts.get(baseAnchor) ?? 0;
-        anchorCounts.set(baseAnchor, count + 1);
-
-        // First occurrence uses base anchor, subsequent ones get -1, -2, etc.
-        const anchor = count === 0 ? baseAnchor : `${baseAnchor}-${count}`;
+        let anchor = baseAnchor;
+        while (usedAnchors.has(anchor)) {
+          const suffix = (nextSuffix.get(baseAnchor) ?? 0) + 1;
+          nextSuffix.set(baseAnchor, suffix);
+          anchor = `${baseAnchor}-${suffix}`;
+        }
+        usedAnchors.add(anchor);
 
         content.push(`${indent}- [${header.text}](#${anchor})`);
       }

@@ -890,18 +890,21 @@ const expectedContents = async () => {
   if (headers.length === 0) return '';
 
   const minimumLevel = Math.min(...headers.map(({ level }) => level));
-  const anchorCounts = new Map();
+  const usedAnchors = new Set();
+  const nextSuffix = new Map();
   const lines = ['## Table of Contents', ''];
   for (const { level, text } of headers) {
     const baseAnchor = text
       .toLowerCase()
-      .replaceAll(/[^\w\s-]/g, '')
-      .replaceAll(/\s+/g, '-')
-      .replaceAll(/-+/g, '-')
-      .replaceAll(/^-|-$/g, '');
-    const count = anchorCounts.get(baseAnchor) ?? 0;
-    anchorCounts.set(baseAnchor, count + 1);
-    const anchor = count === 0 ? baseAnchor : `${baseAnchor}-${count}`;
+      .replaceAll(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '')
+      .replaceAll(' ', '-');
+    let anchor = baseAnchor;
+    while (usedAnchors.has(anchor)) {
+      const suffix = (nextSuffix.get(baseAnchor) ?? 0) + 1;
+      nextSuffix.set(baseAnchor, suffix);
+      anchor = `${baseAnchor}-${suffix}`;
+    }
+    usedAnchors.add(anchor);
     lines.push(`${'  '.repeat(level - minimumLevel)}- [${text}](#${anchor})`);
   }
   return generatedMarkdown(lines.join('\n'));

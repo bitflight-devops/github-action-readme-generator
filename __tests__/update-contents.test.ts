@@ -63,6 +63,45 @@ More content.
     });
   });
 
+  // Expected anchors below are hard-coded from GitHub's rendered output
+  // (github-slugger behaviour); they are deliberately not derived from the
+  // production slugger.
+  describe('GitHub-compatible anchors', () => {
+    const toc = (readme: string): string[] => {
+      vi.mocked(mockInputs.readmeEditor.getReadmeContent).mockReturnValue(readme);
+      return updateContents(sectionToken, mockInputs)
+        [sectionToken].split('\n')
+        .filter((l) => l.startsWith('-'));
+    };
+
+    it('keeps non-ASCII letters', () => {
+      expect(toc('## Ünïcödé Héading\n')).toEqual(['- [Ünïcödé Héading](#ünïcödé-héading)']);
+      expect(toc('## 日本語 ガイド\n')).toEqual(['- [日本語 ガイド](#日本語-ガイド)']);
+    });
+
+    it('does not collapse hyphens left by dropped punctuation', () => {
+      expect(toc('## Setup & Config!\n')).toEqual(['- [Setup & Config!](#setup--config)']);
+    });
+
+    it('keeps underscores and existing hyphens, and does not trim edge hyphens', () => {
+      expect(toc('## foo_bar - baz\n')).toEqual(['- [foo_bar - baz](#foo_bar---baz)']);
+      expect(toc('## 🚀 Launch\n')).toEqual(['- [🚀 Launch](#-launch)']);
+    });
+
+    it('skips suffixes already taken by an explicit heading', () => {
+      expect(toc('## Foo\n\n## Foo\n\n## Foo-1\n')).toEqual([
+        '- [Foo](#foo)',
+        '- [Foo](#foo-1)',
+        '- [Foo-1](#foo-1-1)',
+      ]);
+      expect(toc('## Foo\n\n## Foo-1\n\n## Foo\n')).toEqual([
+        '- [Foo](#foo)',
+        '- [Foo-1](#foo-1)',
+        '- [Foo](#foo-2)',
+      ]);
+    });
+  });
+
   describe('empty TOC handling', () => {
     it('should return empty content when no headers found', () => {
       vi.mocked(mockInputs.readmeEditor.getReadmeContent).mockReturnValue(`

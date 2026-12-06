@@ -141,6 +141,15 @@ await(async()=>{let{dirname:e}=await import("path"),{fileURLToPath:i}=await impo
       reportsDirectory: "./out",
       reporter: ["text", "json-summary", "json"],
       include: ["src/"],
+      // Floors sit just under the measured baseline, so a drop fails
+      // `npm run coverage` (a CI step) while report publication stays
+      // separate and non-blocking. Raise them when coverage rises.
+      thresholds: {
+        statements: 93,
+        branches: 87,
+        functions: 95,
+        lines: 93,
+      },
     },
   },
 });

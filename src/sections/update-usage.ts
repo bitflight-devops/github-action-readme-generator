@@ -30,9 +30,13 @@ export default async function updateUsage(
   // Build the new README
   const content: string[] = [];
   // Build the new usage section
-  content.push('```yaml', `- uses: ${actionReference}`, '  with:');
+  content.push('```yaml', `- uses: ${actionReference}`);
 
   const inp = inputs.action.inputs;
+  // A bare `with:` parses as null, so it is only written when an input follows it.
+  if (inp && Object.values(inp).some((input) => input !== undefined)) {
+    content.push('  with:');
+  }
   let firstInput = true;
   const descriptionPromises: Record<string, Promise<string[]>> = {};
   const descriptions: DescriptionType = {};

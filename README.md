@@ -415,9 +415,6 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 
 **NOTE**: [volta.sh](https://volta.sh/) is a great tool for managing node versions, and is configured in this directory. If you have volta installed, you can run `volta install` to install the correct version of node for this project.
 
-<!-- start [.github/ghadocs/examples/] -->
-<!-- end [.github/ghadocs/examples/] -->
-
 ---
 
 <div align="center">

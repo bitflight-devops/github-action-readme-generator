@@ -2494,8 +2494,9 @@ async function updateUsage(sectionToken, inputs) {
 	const defaultLabel = "Default: ";
 	const defaultHang = " ".repeat(9);
 	const content = [];
-	content.push("```yaml", `- uses: ${actionReference}`, "  with:");
+	content.push("```yaml", `- uses: ${actionReference}`);
 	const inp = inputs.action.inputs;
+	if (inp && Object.values(inp).some((input) => input !== void 0)) content.push("  with:");
 	let firstInput = true;
 	const descriptionPromises = {};
 	const descriptions = {};

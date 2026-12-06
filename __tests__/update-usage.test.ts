@@ -114,4 +114,30 @@ describe('updateUsage', () => {
 
     expect(result.usage).toContain('\n    # Default: first\n    #\n    #          second\n');
   });
+
+  it('omits the with: key for an action that declares an empty inputs map', async () => {
+    inputsWith({});
+
+    const result = await updateUsage('usage', mockInputs);
+
+    expect(result.usage).not.toContain('with:');
+    expect(parse(fenceBody(result.usage))).toEqual([{ uses: 'acme/t@v1.2.3' }]);
+  });
+
+  it('omits the with: key for an action that declares no inputs block', async () => {
+    (mockInputs as unknown as { action: object }).action = {};
+
+    const result = await updateUsage('usage', mockInputs);
+
+    expect(result.usage).not.toContain('with:');
+    expect(parse(fenceBody(result.usage))).toEqual([{ uses: 'acme/t@v1.2.3' }]);
+  });
+
+  it('keeps with: and the entries beneath it for a populated inputs map', async () => {
+    inputsWith({ k: { description: 'd' } });
+
+    const result = await updateUsage('usage', mockInputs);
+
+    expect(parse(fenceBody(result.usage))).toEqual([{ uses: 'acme/t@v1.2.3', with: { k: '' } }]);
+  });
 });

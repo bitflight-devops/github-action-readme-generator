@@ -88,10 +88,8 @@ weight the CLI binary does not carry, and code the tool does not rewrite.
 Naming extra plugins per project is
 [issue #660](https://github.com/bitflight-devops/github-action-readme-generator/issues/660).
 
-**Check convergence by generating three times and comparing passes 2 and 3.**
-Run three consecutive generations without external changes; passes 2 and 3
-must be byte-identical. Changes to this convergence rule are owned by
-[issue #649](https://github.com/bitflight-devops/github-action-readme-generator/issues/649).
+**A single generation converges.** Run three consecutive generations without
+external changes; passes 1, 2 and 3 must be byte-identical.
 
 ## CLI Usage
 

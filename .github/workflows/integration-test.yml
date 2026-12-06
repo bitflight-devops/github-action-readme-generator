@@ -262,9 +262,8 @@ jobs:
       # change nothing, or the tool churns a diff into every user's repository
       # on every CI run.
       #
-      # Use passes 2 and 3 as the convergence pair. `docs/tool-contract.md`
-      # defines the rule, and #649 owns changes to its scope. A pass-1
-      # difference is surfaced as a notice without deciding convergence.
+      # One pass converges: pass 1 must equal pass 2, and pass 3 must equal
+      # pass 2. `docs/tool-contract.md` defines the rule.
       #
       # Note what is deliberately not asserted: that the README changed at all.
       # A target already up to date correctly produces no difference, and a
@@ -292,13 +291,15 @@ jobs:
       - name: Verify generation has converged
         working-directory: test-repo
         run: |
-          if ! diff -q README.pass1.md README.pass2.md >/dev/null; then
-            echo "::notice::pass 1 differed; convergence is assessed using passes 2 and 3; see #649"
-            diff -u README.pass1.md README.pass2.md || true
+          if diff -u README.pass1.md README.pass2.md; then
+            echo "✓ generation converged in one pass: pass 2 matched pass 1"
+          else
+            echo "::error::pass 2 differed from pass 1; generation needs more than one pass to converge"
+            exit 1
           fi
 
           if diff -u README.pass2.md "${{ matrix.readme_path }}"; then
-            echo "✓ generation has converged: pass 3 matched pass 2"
+            echo "✓ generation is idempotent: pass 3 matched pass 2"
           else
             echo "::error::pass 3 differed from pass 2; generation does not reach a fixed point"
             exit 1

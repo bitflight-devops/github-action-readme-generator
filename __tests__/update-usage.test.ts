@@ -140,4 +140,24 @@ describe('updateUsage', () => {
 
     expect(parse(fenceBody(result.usage))).toEqual([{ uses: 'acme/t@v1.2.3', with: { k: '' } }]);
   });
+
+  it('omits the with: key when inputs is null', async () => {
+    (mockInputs as unknown as { action: { inputs: unknown } }).action = { inputs: null };
+
+    const result = await updateUsage('usage', mockInputs);
+
+    expect(result.usage).not.toContain('with:');
+    expect(parse(fenceBody(result.usage))).toEqual([{ uses: 'acme/t@v1.2.3' }]);
+  });
+
+  it('omits the with: key when every input entry is undefined', async () => {
+    (mockInputs as unknown as { action: { inputs: unknown } }).action = {
+      inputs: { a: undefined, b: undefined },
+    };
+
+    const result = await updateUsage('usage', mockInputs);
+
+    expect(result.usage).not.toContain('with:');
+    expect(parse(fenceBody(result.usage))).toEqual([{ uses: 'acme/t@v1.2.3' }]);
+  });
 });

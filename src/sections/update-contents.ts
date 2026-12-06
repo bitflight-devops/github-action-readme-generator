@@ -23,8 +23,47 @@ function headerToAnchor(text: string): string {
     .replaceAll(' ', '-');
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00A0',
+};
+
 /**
- * Extracts headers from markdown content, excluding those in code blocks.
+ * Reduces heading source to the text GitHub renders, which is what its anchor
+ * is computed from: images dropped, links and reference links reduced to their
+ * text, code spans and emphasis delimiters removed, inline HTML tags removed,
+ * simple entities and backslash escapes decoded.
+ * @param {string} source - Heading text as written, without the leading #s.
+ * @returns {string} The rendered text.
+ */
+function renderHeadingText(source: string): string {
+  return source
+    .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '') // ![alt](src)
+    .replaceAll(/!\[[^\]]*]\[[^\]]*]/g, '') // ![alt][ref]
+    .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1') // [x](url)
+    .replaceAll(/\[([^\]]+)]\[[^\]]*]/g, '$1') // [x][ref]
+    .replaceAll(/(`+)(.+?)\1/g, '$2') // `code`
+    .replaceAll(/<\/?[A-Za-z][^>]*>/g, '') // inline HTML tags
+    .replaceAll(/(\*\*|__)(.+?)\1/g, '$2') // strong
+    .replaceAll(/\*(.+?)\*/g, '$1') // emphasis
+    .replaceAll(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, '$1') // _emphasis_
+    .replaceAll(/\\([!-/:-@[-`{-~])/g, '$1') // backslash escapes
+    .replaceAll(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z]+));/g, (m, dec, hex, name) => {
+      if (name) return NAMED_ENTITIES[name] ?? m;
+      const code = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
+      return code > 0 && code <= 0x10_ff_ff ? String.fromCodePoint(code) : m;
+    })
+    .trim();
+}
+
+/**
+ * Extracts every ATX heading (levels 1-6, indented up to 3 spaces, optional
+ * closing #s) outside fenced code, in document order. Setext headings and
+ * indented-code headings are not recognised.
  * @param {string} content - The markdown content.
  * @returns {Array<{level: number, text: string}>} Array of header objects.
  */
@@ -48,19 +87,11 @@ function extractHeaders(content: string): { level: number; text: string }[] {
       continue;
     }
 
-    // Match markdown headers (## Header)
-    const headerMatch = /^(#{2,6})\s+(.+)$/.exec(line);
+    const headerMatch = /^ {0,3}(#{1,6})[ \t]+(.+)$/.exec(line);
     if (headerMatch) {
-      const level = headerMatch[1].length;
-      let text = headerMatch[2].trim();
-
-      // Remove inline images and other markdown formatting from header text
-      text = text.replaceAll(/<img[^>]*>/g, '').trim();
-      // Remove markdown links but keep the text
-      text = text.replaceAll(/\[([^\]]+)]\([^)]+\)/g, '$1');
-
+      const text = renderHeadingText(headerMatch[2].replace(/\s+#+\s*$/, ''));
       if (text) {
-        headers.push({ level, text });
+        headers.push({ level: headerMatch[1].length, text });
       }
     }
   }
@@ -81,8 +112,24 @@ export default function updateContents(
     // Extract headers from README
     const headers = extractHeaders(readmeContent);
 
+    // GitHub assigns slugs, and duplicate suffixes, over every heading in the
+    // document, including the ones the TOC leaves out; only then render the subset.
+    const used = new Set<string>();
+    const nextSuffix = new Map<string, number>();
+    const slugged = headers.map((h) => {
+      const base = headerToAnchor(h.text);
+      let anchor = base;
+      while (used.has(anchor)) {
+        const suffix = (nextSuffix.get(base) ?? 0) + 1;
+        nextSuffix.set(base, suffix);
+        anchor = `${base}-${suffix}`;
+      }
+      used.add(anchor);
+      return { ...h, anchor };
+    });
+
     // Filter out the title (h1) and contents section itself
-    const tocHeaders = headers.filter(
+    const tocHeaders = slugged.filter(
       (h) => h.level >= 2 && !h.text.toLowerCase().includes('contents'),
     );
 
@@ -94,27 +141,12 @@ export default function updateContents(
       // Find minimum header level for proper indentation
       const minLevel = Math.min(...tocHeaders.map((h) => h.level));
 
-      // Anchors already handed out; GitHub appends -1, -2, ... to a repeated
-      // slug until it finds one that is free, including explicit "foo-1" headings.
-      const usedAnchors = new Set<string>();
-      const nextSuffix = new Map<string, number>();
-
       // Generate TOC entries
       content.push('## Table of Contents', '');
 
       for (const header of tocHeaders) {
         const indent = '  '.repeat(header.level - minLevel);
-        const baseAnchor = headerToAnchor(header.text);
-
-        let anchor = baseAnchor;
-        while (usedAnchors.has(anchor)) {
-          const suffix = (nextSuffix.get(baseAnchor) ?? 0) + 1;
-          nextSuffix.set(baseAnchor, suffix);
-          anchor = `${baseAnchor}-${suffix}`;
-        }
-        usedAnchors.add(anchor);
-
-        content.push(`${indent}- [${header.text}](#${anchor})`);
+        content.push(`${indent}- [${header.text}](#${header.anchor})`);
       }
     }
 

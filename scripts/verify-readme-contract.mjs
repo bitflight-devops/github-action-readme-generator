@@ -42,6 +42,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import GithubSlugger from 'github-slugger';
 import * as markdown from 'prettier/plugins/markdown';
 import * as yamlPlugin from 'prettier/plugins/yaml';
 import { format } from 'prettier/standalone';
@@ -858,6 +859,27 @@ for (const name of ['title', 'description', 'branding']) {
   }
 }
 
+const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0' };
+/** Mirrors `renderHeadingText` in `src/sections/update-contents.ts`. */
+const renderHeadingText = (source) =>
+  source
+    .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '')
+    .replaceAll(/!\[[^\]]*]\[[^\]]*]/g, '')
+    .replaceAll(/\[([^\]]+)]\([^)]*\)/g, '$1')
+    .replaceAll(/\[([^\]]+)]\[[^\]]*]/g, '$1')
+    .replaceAll(/(`+)(.+?)\1/g, '$2')
+    .replaceAll(/<\/?[A-Za-z][^>]*>/g, '')
+    .replaceAll(/(\*\*|__)(.+?)\1/g, '$2')
+    .replaceAll(/\*(.+?)\*/g, '$1')
+    .replaceAll(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, '$1')
+    .replaceAll(/\\([!-/:-@[-`{-~])/g, '$1')
+    .replaceAll(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z]+));/g, (m, dec, hex, name) => {
+      if (name) return NAMED_ENTITIES[name] ?? m;
+      const code = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    })
+    .trim();
+
 /** Mirrors the contents projection in `src/sections/update-contents.ts`. */
 const expectedContents = async () => {
   const headers = [];
@@ -876,35 +898,23 @@ const expectedContents = async () => {
       codeFence = fenceMatch[1];
       continue;
     }
-    const match = /^(#{2,6})\s+(.+)$/.exec(line);
+    const match = /^ {0,3}(#{1,6})[ \t]+(.+)$/.exec(line);
     if (!match) continue;
-    const text = match[2]
-      .trim()
-      .replaceAll(/<img[^>]*>/g, '')
-      .trim()
-      .replaceAll(/\[([^\]]+)]\([^)]+\)/g, '$1');
-    if (text && !text.toLowerCase().includes('contents')) {
-      headers.push({ level: match[1].length, text });
-    }
+    const text = renderHeadingText(match[2].replace(/\s+#+\s*$/, ''));
+    if (text) headers.push({ level: match[1].length, text });
   }
-  if (headers.length === 0) return '';
+  // Slugs come from github-slugger, the independent oracle, over every
+  // heading in document order; only then is the TOC subset taken.
+  const slugger = new GithubSlugger();
+  const slugged = headers.map((h) => ({ ...h, anchor: slugger.slug(h.text) }));
+  const tocHeaders = slugged.filter(
+    ({ level, text }) => level >= 2 && !text.toLowerCase().includes('contents'),
+  );
+  if (tocHeaders.length === 0) return '';
 
-  const minimumLevel = Math.min(...headers.map(({ level }) => level));
-  const usedAnchors = new Set();
-  const nextSuffix = new Map();
+  const minimumLevel = Math.min(...tocHeaders.map(({ level }) => level));
   const lines = ['## Table of Contents', ''];
-  for (const { level, text } of headers) {
-    const baseAnchor = text
-      .toLowerCase()
-      .replaceAll(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '')
-      .replaceAll(' ', '-');
-    let anchor = baseAnchor;
-    while (usedAnchors.has(anchor)) {
-      const suffix = (nextSuffix.get(baseAnchor) ?? 0) + 1;
-      nextSuffix.set(baseAnchor, suffix);
-      anchor = `${baseAnchor}-${suffix}`;
-    }
-    usedAnchors.add(anchor);
+  for (const { level, text, anchor } of tocHeaders) {
     lines.push(`${'  '.repeat(level - minimumLevel)}- [${text}](#${anchor})`);
   }
   return generatedMarkdown(lines.join('\n'));

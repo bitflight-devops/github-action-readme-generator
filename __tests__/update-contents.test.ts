@@ -1,3 +1,4 @@
+import GithubSlugger from 'github-slugger';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import type { ReadmeSection } from '../src/constants.js';
@@ -63,9 +64,8 @@ More content.
     });
   });
 
-  // Expected anchors below are hard-coded from GitHub's rendered output
-  // (github-slugger behaviour); they are deliberately not derived from the
-  // production slugger.
+  // Expected anchors are hard-coded or computed by github-slugger, the
+  // reference implementation of GitHub's algorithm; never by the production code.
   describe('GitHub-compatible anchors', () => {
     const toc = (readme: string): string[] => {
       vi.mocked(mockInputs.readmeEditor.getReadmeContent).mockReturnValue(readme);
@@ -86,6 +86,58 @@ More content.
     it('keeps underscores and existing hyphens, and does not trim edge hyphens', () => {
       expect(toc('## foo_bar - baz\n')).toEqual(['- [foo_bar - baz](#foo_bar---baz)']);
       expect(toc('## 🚀 Launch\n')).toEqual(['- [🚀 Launch](#-launch)']);
+    });
+
+    it('strips a closing ATX sequence', () => {
+      expect(toc('## Foo ##\n')).toEqual(['- [Foo](#foo)']);
+    });
+
+    it('counts an H1 and a filtered contents heading in duplicate numbering', () => {
+      expect(toc('# Setup\n\n## Setup\n')).toEqual(['- [Setup](#setup-1)']);
+      expect(toc('## Contents\n\n## Contents 2\n\n## Contents\n\n## Foo\n')).toEqual([
+        '- [Foo](#foo)',
+      ]);
+      expect(toc('## Table of Contents\n\n## Table of Contents 1\n\n## Notes\n')).toEqual([
+        '- [Notes](#notes)',
+      ]);
+    });
+
+    it('slugs the rendered heading text', () => {
+      expect(toc('## <b>Bold</b> _em_ **strong** *it*\n')).toEqual([
+        '- [Bold em strong it](#bold-em-strong-it)',
+      ]);
+      expect(toc('## A &amp; B\n')).toEqual(['- [A & B](#a--b)']);
+      expect(toc('## [Link][ref] text\n')).toEqual(['- [Link text](#link-text)']);
+      expect(toc('## snake_case_name\n')).toEqual(['- [snake_case_name](#snake_case_name)']);
+      expect(toc('   ## Indented\n')).toEqual(['- [Indented](#indented)']);
+    });
+
+    // Strings avoid characters where the production class (L, M, N, Pc) and
+    // github-slugger's exact class differ, such as the fraction and
+    // enclosed-letter symbols.
+    it('matches github-slugger over tricky headings', () => {
+      const texts = [
+        'Ünïcödé Héading',
+        'Setup & Config!',
+        'Hello, World!',
+        "What's New?",
+        'C++ Guide',
+        'a - b',
+        'foo_bar',
+        '🚀 Launch',
+        '日本語 ガイド',
+        'Café ☕ Menu',
+        'v2.0.1 release',
+        'Q&A: (FAQ) [1]',
+        'Привет мир',
+        'Setup',
+        'Setup',
+        'setup-1',
+        'Setup',
+      ];
+      const slugger = new GithubSlugger();
+      const expected = texts.map((t) => `- [${t}](#${slugger.slug(t)})`);
+      expect(toc(texts.map((t) => `## ${t}\n`).join('\n'))).toEqual(expected);
     });
 
     it('skips suffixes already taken by an explicit heading', () => {

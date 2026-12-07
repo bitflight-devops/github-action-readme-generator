@@ -25,11 +25,15 @@ function rawArgvValue(name: string, argv: readonly string[]): unknown {
   const base = name.replace(/^--/, '');
   const forms = new Set([base, base.replaceAll('-', '_')]);
   let found: unknown;
-  for (const arg of argv) {
+  for (const [index, arg] of argv.entries()) {
     if (arg === '--') break;
     const match = /^--(no-)?([^=]+)(?:=(.*))?$/s.exec(arg);
     if (match && forms.has(match[2])) {
-      found = match[1] ? false : (match[3] ?? true);
+      // A boolean option also consumes a following literal true/false.
+      const next = argv[index + 1];
+      const spaced =
+        match[3] === undefined && next && /^(?:true|false)$/i.test(next) ? next : undefined;
+      found = match[1] ? false : (match[3] ?? spaced ?? true);
     }
   }
   return found;

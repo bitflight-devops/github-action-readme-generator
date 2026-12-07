@@ -68,6 +68,13 @@ describe('parseFlag', () => {
       },
     );
 
+    it('honours a space-separated true/false value', () => {
+      expect(parseFlag(false, '--dry-run', ['--dry-run', 'false'])).toBe(false);
+      expect(parseFlag(false, '--dry-run', ['--dry-run', 'TRUE'])).toBe(true);
+      expect(parseFlag(false, '--show-diff', ['--show-diff', 'false'])).toBe(false);
+      expect(parseFlag(false, '--dry-run', ['--dry-run', 'other-arg'])).toBe(true);
+    });
+
     it('lets the last occurrence win and stops at --', () => {
       expect(parseFlag(false, '--dry-run', ['--dry-run', '--dry-run=no'])).toBe(false);
       expect(parseFlag(false, '--dry-run', ['--', '--dry-run'])).toBe(false);

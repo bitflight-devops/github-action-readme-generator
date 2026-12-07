@@ -1,3 +1,9 @@
+## [2.2.1](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.2.0...v2.2.1) (2026-12-07)
+
+### Bug Fixes
+
+* **contents:** match GitHub heading anchor slugs ([#795](https://github.com/bitflight-devops/github-action-readme-generator/issues/795)) ([abdd142](https://github.com/bitflight-devops/github-action-readme-generator/commit/abdd14253f99e60dbf264bbd9b2bee40516bdb3a))
+
 ## [2.2.0](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.8...v2.2.0) (2026-12-07)
 
 ### Features

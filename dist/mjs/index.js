@@ -2504,24 +2504,177 @@ function updateBranding(sectionToken, inputs) {
 }
 // src/sections/update-contents.ts
 /**
-* Converts a header text to a GitHub-compatible anchor link.
+* Converts a header text to the anchor GitHub renders for it (github-slugger):
+* lowercase, drop everything except letters, marks, numbers, connector
+* punctuation, hyphens and spaces, then turn each space into a hyphen. Hyphens
+* are neither collapsed nor trimmed, so "Setup & Config!" is "setup--config".
 * @param {string} text - The header text to convert.
 * @returns {string} The anchor link.
 */
 function headerToAnchor(text) {
-	return text.toLowerCase().replaceAll(/[^\w\s-]/g, "").replaceAll(/\s+/g, "-").replaceAll(/-+/g, "-").replaceAll(/^-|-$/g, "");
+	return text.toLowerCase().replaceAll(/[^\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\- ]/gu, "").replaceAll(" ", "-");
 }
 /**
-* Extracts headers from markdown content, excluding those in code blocks.
+* Named entities decoded in headings. Any other named entity is left as
+* written (a documented limit); numeric entities are always decoded.
+*/
+const NAMED_ENTITIES = {
+	amp: "&",
+	lt: "<",
+	gt: ">",
+	quot: "\"",
+	apos: "'",
+	nbsp: "\xA0",
+	copy: "©",
+	reg: "®",
+	trade: "™",
+	hellip: "…",
+	mdash: "—",
+	ndash: "–",
+	lsquo: "‘",
+	rsquo: "’",
+	ldquo: "“",
+	rdquo: "”",
+	hearts: "♥",
+	times: "×",
+	middot: "·",
+	larr: "←",
+	rarr: "→"
+};
+/**
+* Removes HTML comments, repeating until none remain so removal cannot
+* assemble a new comment opener from the surrounding text.
+* @param text - Heading source.
+* @returns {string} The text without comments.
+*/
+function stripHtmlComments(text) {
+	let previous;
+	let current = text;
+	do {
+		previous = current;
+		current = current.replaceAll(/<!--[\s\S]*?-->/g, "");
+	} while (current !== previous);
+	return current;
+}
+/**
+* Removes inline HTML tags, repeating until nothing changes so that nested
+* input such as `<scr<b>ipt>` cannot leave a tag behind.
+* @param {string} text - Text that may contain tags.
+* @returns {string} The text without tags.
+*/
+function stripHtmlTags(text) {
+	let previous;
+	let current = text;
+	do {
+		previous = current;
+		current = current.replaceAll(/<\/?[A-Za-z][^>]*>/g, "");
+	} while (current !== previous);
+	return current;
+}
+/**
+* Removes images, then links left empty by that (a badge wrapped in a link).
+* @param {string} text - Heading source.
+* @returns {string} The text without images and empty links.
+*/
+function removeImages(text, refs) {
+	return text.replaceAll(/!\[[^\]]*]\([^)]*\)/g, "").replaceAll(/\[\s*]\([^)]*\)/g, "").replaceAll(/!\[([^\]]*)]\[([^\]]*)]/g, (m, label, ref) => refs.has(normalizeLabel(ref || label)) ? "" : m);
+}
+/**
+* Normalises a link reference label the way Markdown matches them.
+* @param label - The label as written.
+* @returns The case-folded, whitespace-collapsed label.
+*/
+function normalizeLabel(label) {
+	return label.trim().replaceAll(/\s+/g, " ").toLowerCase();
+}
+const CODE_OPEN = "";
+const CODE_CLOSE = "";
+const ESC_OPEN = "";
+const ESC_CLOSE = "";
+/**
+* Reduces heading source to the text GitHub renders, which is what its anchor
+* is computed from. Code spans are lifted out first so their content is never
+* touched by the later passes; then comments and tags are removed (autolinks
+* keep their URL), images and links are reduced, emphasis delimiters, backslash
+* escapes and entities are resolved. Whitespace is not trimmed after removals,
+* because GitHub keeps the space a removed image or tag leaves behind.
+* @param {string} source - Heading text as written, without the leading #s.
+* @returns {string} The rendered text.
+*/
+function renderHeadingText(source, refs) {
+	const codeSpans = [];
+	return removeImages(stripHtmlTags(stripHtmlComments(source.trim().replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code) => {
+		codeSpans.push(/^ .*[^ ].* $/s.test(code) ? code.slice(1, -1) : code);
+		return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
+	}).replaceAll(/\\([!-/:-@[-`{-~])/g, (_m, ch) => `${ESC_OPEN}${ch.codePointAt(0)}${ESC_CLOSE}`)).replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, "$1").replaceAll(/<([\w.!#$%&'*+/=?^`{|}~-]+@[A-Za-z\d](?:[A-Za-z\d.-]*[A-Za-z\d])?)>/g, "$1")), refs).replaceAll(/\[((?:[^[\]]|\[[^\]]*])+)]\([^)]*\)/g, "$1").replaceAll(/\[([^\]]+)]\[([^\]]*)]/g, (m, label, ref) => refs.has(normalizeLabel(ref || label)) ? label : m).replaceAll(/\*\*(.+?)\*\*/g, "$1").replaceAll(/(?<![\p{L}\p{N}])__(.+?)__(?![\p{L}\p{N}])/gu, "$1").replaceAll(/\*(.+?)\*/g, "$1").replaceAll(/(?<![\p{L}\p{N}_])_(.+?)_(?![\p{L}\p{N}_])/gu, "$1").replaceAll(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z]+));/g, (m, dec, hex, name) => {
+		if (name) return NAMED_ENTITIES[name] ?? m;
+		const code = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
+		return code > 0 && code <= 1114111 ? String.fromCodePoint(code) : m;
+	}).replaceAll(new RegExp(`${ESC_OPEN}(\\d+)${ESC_CLOSE}`, "g"), (_m, code) => String.fromCodePoint(Number(code))).replaceAll(new RegExp(`${CODE_OPEN}(\\d+)${CODE_CLOSE}`, "g"), (_m, index) => codeSpans[Number(index)]);
+}
+const REFERENCE_DEFINITION = /^ {0,3}\[([^\]]+)]:\s*\S/;
+/**
+* Labels of the link reference definitions that render, i.e. those outside
+* fenced code and HTML comments.
+* @param lines - The document, one entry per line.
+* @returns {Set<string>} Normalised labels.
+*/
+function referenceLabels(lines) {
+	const labels = /* @__PURE__ */ new Set();
+	let fence;
+	let inComment = false;
+	for (const line of lines) {
+		if (inComment) {
+			if (line.includes("-->")) inComment = false;
+			continue;
+		}
+		const fenceMatch = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line);
+		if (fence) {
+			if (new RegExp(`^\\s*${fence[0]}{${fence.length},}\\s*$`).test(line)) fence = void 0;
+			continue;
+		}
+		if (fenceMatch) {
+			fence = fenceMatch[1];
+			continue;
+		}
+		const label = REFERENCE_DEFINITION.exec(line)?.[1];
+		if (label !== void 0) labels.add(normalizeLabel(label));
+		if (/<!--(?![\s\S]*-->)/.test(line)) inComment = true;
+	}
+	return labels;
+}
+/**
+* Extracts every heading outside fenced code and HTML comment blocks, in
+* document order: ATX headings (levels 1-6, indented up to 3 spaces, optional
+* closing #s) and setext headings (one or more paragraph lines underlined by
+* `===` or `---`). Setext headings are counted for slug numbering so later
+* duplicates get the right suffix, but they are not listed in the TOC.
+*
+* Known limits: headings nested in blockquotes or list items, and indented
+* code blocks, are not recognised; named entities outside NAMED_ENTITIES are
+* left undecoded.
 * @param {string} content - The markdown content.
-* @returns {Array<{level: number, text: string}>} Array of header objects.
+* @returns {Header[]} Array of header objects.
 */
 function extractHeaders(content) {
 	const headers = [];
 	const lines = content.split("\n");
+	const refs = referenceLabels(lines);
 	let codeFence;
-	for (const line of lines) {
-		const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+	let inComment = false;
+	let paragraph = [];
+	let index = 0;
+	if (lines[0] === "---") {
+		const end = lines.indexOf("---", 1);
+		if (end > 0) index = end + 1;
+	}
+	for (; index < lines.length; index++) {
+		const line = lines[index];
+		if (inComment) {
+			if (line.includes("-->")) inComment = false;
+			continue;
+		}
+		const fenceMatch = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line);
 		if (codeFence) {
 			const fenceCharacter = codeFence[0];
 			if (new RegExp(`^\\s*${fenceCharacter}{${codeFence.length},}\\s*$`).test(line)) codeFence = void 0;
@@ -2529,19 +2682,39 @@ function extractHeaders(content) {
 		}
 		if (fenceMatch) {
 			codeFence = fenceMatch[1];
+			paragraph = [];
 			continue;
 		}
-		const headerMatch = /^(#{2,6})\s+(.+)$/.exec(line);
+		const headerMatch = /^ {0,3}(#{1,6})[ \t]+(.+)$/.exec(line);
 		if (headerMatch) {
-			const level = headerMatch[1].length;
-			let text = headerMatch[2].trim();
-			text = text.replaceAll(/<img[^>]*>/g, "").trim();
-			text = text.replaceAll(/\[([^\]]+)]\([^)]+\)/g, "$1");
-			if (text) headers.push({
-				level,
-				text
+			paragraph = [];
+			const source = headerMatch[2].replace(/\s+#+\s*$/, "").trim();
+			const text = removeImages(source.replaceAll(/<img[^>]*>/g, ""), refs).replaceAll(/\[((?:[^[\]]|\[[^\]]*])+)]\([^)]*\)/g, "$1").trim();
+			const slugText = renderHeadingText(source, refs);
+			if (text && slugText) headers.push({
+				level: headerMatch[1].length,
+				text,
+				slugText
 			});
+			continue;
 		}
+		const setextMatch = /^ {0,3}(=+|-+)[ \t]*$/.exec(line);
+		if (setextMatch && paragraph.length > 0) {
+			const source = paragraph.map((l) => l.trim()).join("\n");
+			const slugText = renderHeadingText(source, refs);
+			if (slugText) headers.push({
+				level: setextMatch[1][0] === "=" ? 1 : 2,
+				text: source,
+				slugText,
+				setext: true
+			});
+			paragraph = [];
+			continue;
+		}
+		if (/^\s*$/.test(line) || REFERENCE_DEFINITION.test(line) || /^\s*(?:>|[-*+]\s|\d+[.)]\s|\||<)/.test(line)) paragraph = [];
+		else paragraph.push(line);
+		const bare = line.replaceAll(/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/g, "").replaceAll("\\<", "");
+		if (/<!--(?![\s\S]*-->)/.test(bare)) inComment = true;
 	}
 	return headers;
 }
@@ -2550,20 +2723,31 @@ function updateContents(sectionToken, inputs) {
 	log.start();
 	try {
 		const content = [];
-		const tocHeaders = extractHeaders(inputs.readmeEditor.getReadmeContent()).filter((h) => h.level >= 2 && !h.text.toLowerCase().includes("contents"));
+		const headers = extractHeaders(inputs.readmeEditor.getReadmeContent());
+		const used = /* @__PURE__ */ new Set();
+		const nextSuffix = /* @__PURE__ */ new Map();
+		const tocHeaders = headers.map((h) => {
+			const base = headerToAnchor(h.slugText);
+			let anchor = base;
+			while (used.has(anchor)) {
+				const suffix = (nextSuffix.get(base) ?? 0) + 1;
+				nextSuffix.set(base, suffix);
+				anchor = `${base}-${suffix}`;
+			}
+			used.add(anchor);
+			return {
+				...h,
+				anchor
+			};
+		}).filter((h) => h.level >= 2 && !h.setext && !h.text.toLowerCase().includes("contents"));
 		if (tocHeaders.length === 0) log.info("No headers found for table of contents");
 		else {
 			log.info(`Generating table of contents with ${tocHeaders.length} entries`);
 			const minLevel = Math.min(...tocHeaders.map((h) => h.level));
-			const anchorCounts = /* @__PURE__ */ new Map();
 			content.push("## Table of Contents", "");
 			for (const header of tocHeaders) {
 				const indent = "  ".repeat(header.level - minLevel);
-				const baseAnchor = headerToAnchor(header.text);
-				const count = anchorCounts.get(baseAnchor) ?? 0;
-				anchorCounts.set(baseAnchor, count + 1);
-				const anchor = count === 0 ? baseAnchor : `${baseAnchor}-${count}`;
-				content.push(`${indent}- [${header.text}](#${anchor})`);
+				content.push(`${indent}- [${header.text}](#${header.anchor})`);
 			}
 		}
 		inputs.readmeEditor.updateSection(sectionToken, content);

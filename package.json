@@ -173,7 +173,7 @@
     "rimraf": "^6.1.2",
     "rumdl": "^0.3.2",
     "run-script-os": "^1.1.6",
-    "semantic-release": "^25.0.2",
+    "semantic-release": "^26.0.1",
     "types-package-json": "^2.0.39",
     "typescript": "7.0.2",
     "vite-plus": "1.5.1",

@@ -285,7 +285,7 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 <!-- start usage -->
 
 ```yaml
-- uses: bitflight-devops/github-action-readme-generator@v2.1.7
+- uses: bitflight-devops/github-action-readme-generator@v2.1.8
   with:
     # Description: The absolute or relative path to the `action.yml` file to read in
     # from.
@@ -314,6 +314,19 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
     #
     # Default: false
     save: ""
+
+    # Description: Generate in memory and write nothing: no README, branding svg or
+    # `.ghadocs.json`, and no action outputs are set. Accepts `true`/`false`, `1`/`0`,
+    # `yes`/`no` or `on`/`off`; any other value is reported and treated as `true`.
+    #
+    # Default: false
+    dry_run: ""
+
+    # Description: Print a unified diff of the README changes the run makes, or with
+    # `dry_run` would make, to the log output.
+    #
+    # Default: false
+    show_diff: ""
 
     # Description: Use `prettier` to pretty print the sections this tool generates.
     # Only the content between a section's start and end markers is formatted. The

@@ -1,0 +1,64 @@
+name: README spans
+
+# Fails a pull request that changes what the generator reads (action.yml, the
+# generator source, the formatter dependencies) while this repository's own
+# generated README spans stay stale. Scoped to those paths on purpose: the
+# spans are also refreshed when a release is cut, so a repository-wide gate on
+# `main` would fail unrelated pull requests between a change and its release.
+# The version is pinned to the one the README shows, so the result does not
+# depend on which git tags the checkout can see.
+
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - README.md
+      - package.json
+      - package-lock.json
+      - src/**
+      - scripts/check-readme-spans.mjs
+      - .github/workflows/readme-spans.yml
+
+permissions: {}
+
+concurrency:
+  group: readme-spans-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  readme-spans:
+    name: Generated README spans are current
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout of the repository
+    env:
+      SKIP_PREFLIGHT_CHECK: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install compatible Nodejs version
+        uses: ./.github/actions/setup-node  # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ syntax; adopt once actionlint supports it
+
+      - name: Configure PATH
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "${GITHUB_PATH}"
+          echo "HOME=$HOME" >> "${GITHUB_ENV}"
+
+      - run: npm ci
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-manager: false
+          # npm ci already installed deps; vp install's default would write a
+          # devEngines.packageManager pin into package.json.
+          run-install: false
+
+      - run: npm run build
+
+      - name: Check that the generated spans are current
+        run: node scripts/check-readme-spans.mjs

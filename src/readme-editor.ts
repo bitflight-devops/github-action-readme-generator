@@ -52,6 +52,11 @@ export default class ReadmeEditor {
   private fileContent: string;
 
   /**
+   * The file as read, before any edit. Only `--show-diff` reads it.
+   */
+  private originalContent: string = '';
+
+  /**
    * Whether the file on disk is CRLF throughout — see `usesCrlf`.
    */
   private readonly crlf: boolean = false;
@@ -66,15 +71,17 @@ export default class ReadmeEditor {
   /**
    * Creates a new instance of `ReadmeEditor`.
    * @param {string} filePath - The path to the README file.
+   * @param {{ dryRun?: boolean }} [options] - A dry run sets no Action outputs.
    */
-  constructor(filePath: string) {
+  constructor(filePath: string, options: { dryRun?: boolean } = {}) {
     this.filePath = filePath;
     try {
       fs.accessSync(filePath);
       const raw = fs.readFileSync(filePath, 'utf8');
-      if (process.env.GITHUB_ACTIONS === 'true') {
+      if (process.env.GITHUB_ACTIONS === 'true' && !options.dryRun) {
         core.setOutput('readme_before', raw);
       }
+      this.originalContent = raw;
       this.crlf = usesCrlf(raw);
       this.fileContent = this.crlf ? raw.replaceAll('\r\n', '\n') : raw;
     } catch (error) {
@@ -203,6 +210,29 @@ export default class ReadmeEditor {
   }
 
   /**
+   * The README exactly as it was read from disk, line endings included.
+   * @returns {string} - The original file content.
+   */
+  getOriginalContent(): string {
+    return this.originalContent;
+  }
+
+  /**
+   * Produces the bytes `dumpToFile` would write, without writing them. This is
+   * the one place the final content is decided, so a preview and a write
+   * cannot disagree. Like `dumpToFile`, it formats the replaced spans, so call
+   * it once per editor.
+   * @param {boolean} [prettier=true] - Run the replaced spans through prettier.
+   * @returns {Promise<string>} - The content, with the file's own line ending.
+   */
+  async renderContent(prettier: boolean = true): Promise<string> {
+    if (prettier) {
+      await this.formatUpdatedSections();
+    }
+    return this.crlf ? this.fileContent.replaceAll('\n', '\r\n') : this.fileContent;
+  }
+
+  /**
    * Dumps the modified content back to the README file.
    * @param {boolean} [prettier=true] - Run the replaced spans through prettier
    *   before writing. Callers pass the resolved `pretty` input; it defaults to
@@ -212,10 +242,7 @@ export default class ReadmeEditor {
    * @returns {Promise<void>}
    */
   async dumpToFile(prettier: boolean = true): Promise<void> {
-    if (prettier) {
-      await this.formatUpdatedSections();
-    }
-    const content = this.crlf ? this.fileContent.replaceAll('\n', '\r\n') : this.fileContent;
+    const content = await this.renderContent(prettier);
     if (process.env.GITHUB_ACTIONS === 'true') {
       core.setOutput('readme_after', content);
     }

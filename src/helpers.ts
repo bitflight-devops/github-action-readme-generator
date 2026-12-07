@@ -6,6 +6,7 @@ import { context } from '@actions/github';
 import type { PackageJson } from 'types-package-json';
 
 import { ConfigKeys } from './constants.js';
+import { parseFlag } from './flags.js';
 import type Inputs from './inputs.js';
 import LogTask from './logtask/index.js';
 import { unicodeWordMatch } from './unicode-word-match.js';
@@ -429,6 +430,27 @@ function getVersionFromPackageJson(actionDir: string, log: LogTask): string | un
 export function isPrettierEnabled(inputs: Inputs): boolean {
   const prettier = inputs.config.get(ConfigKeys.Prettier);
   return prettier === undefined || prettier === true || prettier === 'true';
+}
+
+/**
+ * Whether `--dry-run` asked for a run that writes nothing. Opt-in: unset and
+ * the recognised off values are off, so existing runs behave exactly as before.
+ * A value that is neither on nor off is reported and treated as on — see
+ * `parseFlag`.
+ * @param {Inputs} inputs - The resolved inputs to read the flag from.
+ * @returns {boolean} True when no file may be written.
+ */
+export function isDryRunEnabled(inputs: Inputs): boolean {
+  return parseFlag(inputs.config.get(ConfigKeys.DryRun), '--dry-run');
+}
+
+/**
+ * Whether `--show-diff` asked for the README diff to be printed. Opt-in.
+ * @param {Inputs} inputs - The resolved inputs to read the flag from.
+ * @returns {boolean} True when the diff should be printed.
+ */
+export function isShowDiffEnabled(inputs: Inputs): boolean {
+  return parseFlag(inputs.config.get(ConfigKeys.ShowDiff), '--show-diff');
 }
 
 export function getCurrentVersionString(inputs: Inputs): string {

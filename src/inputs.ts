@@ -27,6 +27,7 @@ import {
 } from './constants.js';
 import { repositoryFinder } from './helpers.js';
 import LogTask from './logtask/index.js';
+import { parseFlag } from './flags.js';
 import ReadmeEditor from './readme-editor.js';
 
 type IOptions = nconf.IOptions;
@@ -60,6 +61,26 @@ const argvOptions: ArgvOptionProperties = {};
 argvOptions[ConfigKeys.Save] = {
   alias: 'save',
   describe: `Save this config to ${configFileName}`,
+  parseValues: true,
+  type: 'boolean',
+};
+
+/**
+ * Dry run option configuration. Opt-in: unset means off.
+ */
+argvOptions[ConfigKeys.DryRun] = {
+  alias: ['dry-run'],
+  describe: 'Generate in memory and write nothing: no README, branding svg or config file',
+  parseValues: true,
+  type: 'boolean',
+};
+
+/**
+ * Show diff option configuration. Opt-in: unset means off.
+ */
+argvOptions[ConfigKeys.ShowDiff] = {
+  alias: ['show-diff'],
+  describe: 'Print a unified diff of the README changes the run makes or would make',
   parseValues: true,
   type: 'boolean',
 };
@@ -288,6 +309,8 @@ argvOptions.sections = {
  */
 const ConfigKeysInputsMap: Record<string, string> = {
   save: ConfigKeys.Save,
+  dry_run: ConfigKeys.DryRun,
+  show_diff: ConfigKeys.ShowDiff,
   action: ConfigKeys.pathsAction,
   readme: ConfigKeys.pathsReadme,
   branding_svg_path: ConfigKeys.BrandingSvgPath,
@@ -464,6 +487,8 @@ const SECTION_LIST_KEYS = new Set(['sections']);
  */
 const BOOLEAN_KEYS: ReadonlySet<string> = new Set<string>([
   ConfigKeys.Save,
+  ConfigKeys.DryRun,
+  ConfigKeys.ShowDiff,
   ConfigKeys.Prettier,
   ConfigKeys.VersioningEnabled,
   ConfigKeys.BrandingAsTitlePrefix,
@@ -973,11 +998,18 @@ export default class Inputs {
     this.sections = configuredSections as ReadmeSection[];
     this.readmePath =
       inputContext.readmePath ?? path.resolve(this.config.get(ConfigKeys.pathsReadme) as string);
-    this.readmeEditor = inputContext.readmeEditor ?? new ReadmeEditor(this.readmePath);
+    this.readmeEditor =
+      inputContext.readmeEditor ??
+      new ReadmeEditor(this.readmePath, {
+        dryRun: parseFlag(this.config.get(ConfigKeys.DryRun), '--dry-run'),
+      });
     /**
      * Output the readme path that is being parsed
      */
-    if (process.env.GITHUB_ACTIONS === 'true') {
+    if (
+      process.env.GITHUB_ACTIONS === 'true' &&
+      !parseFlag(this.config.get(ConfigKeys.DryRun), '--dry-run')
+    ) {
       core.setOutput('readme', this.readmePath);
     }
     /**

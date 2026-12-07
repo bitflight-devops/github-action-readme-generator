@@ -10,6 +10,7 @@ import {
   isValidIcon,
   type ReadmeSection,
 } from '../constants.js';
+import { isDryRunEnabled } from '../helpers.js';
 import type Inputs from '../inputs.js';
 import LogTask from '../logtask/index.js';
 import SVGEditor from '../svg-editor.mjs';
@@ -132,6 +133,11 @@ export function generateImgMarkup(
     if (!writeImage) {
       return result;
     }
+    // A dry run composes the same markup but writes no image file.
+    if (isDryRunEnabled(inputs)) {
+      log.info(`Dry run: would generate action.yml branding image for ${iconName}`);
+      return result;
+    }
     log.info(`Generating action.yml branding image for ${iconName}`);
     const svg = inputs.config.get('image_generated') as Maybe<string>;
     const hash = `${iconName}${brandColor}`;
@@ -173,7 +179,11 @@ export default function updateBranding(
     );
     inputs.readmeEditor.updateSection(sectionToken, content);
     if (content && content !== '') {
-      log.success('branding svg successfully created');
+      log.success(
+        isDryRunEnabled(inputs)
+          ? 'branding svg would be created'
+          : 'branding svg successfully created',
+      );
     } else {
       log.fail('branding svg failed to be created');
     }

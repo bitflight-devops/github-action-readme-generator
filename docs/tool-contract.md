@@ -100,6 +100,26 @@ A marker the generation writes into a span is reported separately, because it
 competes to be that section's boundary on the next run. It fails the check when
 that section has a pair to steal, and is a warning when it has none.
 
+## Dry run and diff are opt-in
+
+`--dry-run` and `--show-diff` default to off, and with both unset the run takes
+the original path: nothing about output or exit status differs. A dry run
+renders the README through the same `renderContent` that `dumpToFile` writes, so
+a preview cannot differ from a write. It skips every file the tool creates:
+the README, the branding SVG (and its directory), and `.ghadocs.json`. It also
+sets none of the Action outputs: `readme`, `readme_before`, `readme_after` and
+`sections`. Log lines say "would" for what was not written. Any new write path
+or output must check `isDryRunEnabled`.
+
+The flags must not fail open. `parseFlag` (`src/flags.ts`) accepts
+`true`/`1`/`yes`/`on` and `false`/`0`/`no`/`off`/empty, case-insensitively, and
+treats any other value as on, with a warning. `action.yml` declares both as
+inputs defaulting to `'false'`.
+
+The diff is written to stdout, the same stream as the log lines, which are not
+moved. A changed region of more than a few thousand lines is shown as one
+replacement under a `# note:` line rather than minimised.
+
 ## One pass converges
 
 A single generation reaches the fixed point. Run three consecutive generations

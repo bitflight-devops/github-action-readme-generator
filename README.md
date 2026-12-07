@@ -116,6 +116,8 @@ apply to the CLI and the Action alike.
 | --branding_as_title_prefix, --branding_prefix              | Use the branding svg as a prefix for the README title                                     | `true`                         |
 | --save                                                     | Save this config to `.ghadocs.json`                                                       | `false`                        |
 | --debug_config, --debug_nconf                              | Print out the resolved config with all values, then continue                              | off                            |
+| --dry-run                                                  | Generate in memory and write nothing (no README, svg, config or outputs)                  | off                            |
+| --show-diff                                                | Print a unified diff of the README changes the run makes or would make                    | off                            |
 
 To write the generated sections exactly as the tool composed them, pass the flag
 explicitly:
@@ -123,6 +125,25 @@ explicitly:
 ```sh
 npx github-action-readme-generator --pretty=false
 ```
+
+To preview a run without changing anything on disk, combine the two opt-in flags:
+
+```sh
+npx github-action-readme-generator --dry-run --show-diff
+```
+
+`--dry-run` skips every write: the README, the branding SVG and its directory,
+and `.ghadocs.json`. In the GitHub Action it also sets none of the outputs
+(`readme`, `readme_before`, `readme_after`, `sections`). The exit status is
+unchanged, and log lines say what the run would create rather than what it
+created. Accepted values are `true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off`,
+in any case. Any other value is reported and treated as on, so a typo never
+writes files. `--show-diff` on its own prints the same diff and then writes as
+usual.
+
+The diff goes to standard output, in the same stream as the log lines, which
+are unchanged. Find it by its `---`/`+++` headers and `@@` hunks. A change too
+large to minimise is shown as one replacement under a `# note:` line.
 
 ### Stand Alone Usage - if you have a Docker Action
 
@@ -388,6 +409,8 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 | <b><code>owner</code></b>                        | The GitHub Action repository owner, this field is autodetected by default.<br />Example: <code>bitflight-devops</code> or <code>your-gh-username</code>                                                                                                                                                                                                                                                                                                                                                                                                                                |                                           | **false**    |
 | <b><code>repo</code></b>                         | The GitHub Action repository name, this field is autodetected by default.<br />Example: <code>github-action-readme-generator</code>                                                                                                                                                                                                                                                                                                                                                                                                                                                    |                                           | **false**    |
 | <b><code>save</code></b>                         | Save the provided values in a <code>.ghadocs.json</code> file.<br />This will update any existing <code>.ghadocs.json</code> file that is in place.                                                                                                                                                                                                                                                                                                                                                                                                                                    | <code>false</code>                        | **false**    |
+| <b><code>dry_run</code></b>                      | Generate in memory and write nothing: no README, branding svg or<br /><code>.ghadocs.json</code>, and no action outputs are set.<br />Accepts <code>true</code>/<code>false</code>, <code>1</code>/<code>0</code>, <code>yes</code>/<code>no</code> or <code>on</code>/<code>off</code>; any other value<br />is reported and treated as <code>true</code>.                                                                                                                                                                                                                            | <code>false</code>                        | **false**    |
+| <b><code>show_diff</code></b>                    | Print a unified diff of the README changes the run makes, or with<br /><code>dry_run</code> would make, to the log output.                                                                                                                                                                                                                                                                                                                                                                                                                                                             | <code>false</code>                        | **false**    |
 | <b><code>pretty</code></b>                       | Use <code>prettier</code> to pretty print the sections this tool generates.<br />Only the content between a section's start and end markers is formatted.<br />The rest of the README.md file is left byte for byte as it was.                                                                                                                                                                                                                                                                                                                                                         | <code>true</code>                         | **false**    |
 | <b><code>versioning_enabled</code></b>           | Enable the update of the usage version in the <code>uses:</code> example.<br />The version comes from whichever <code>version_source</code> selects. The default, <code>git-tag</code>, uses the latest git tag, and falls back to <code>package.json</code>, then to <code>$npm_package_version</code>, then to <code>0.0.0</code> when no tag is found — a shallow or tagless checkout takes that path.<br />Output if your action repo is <code>reviewdog/action-eslint</code> and the latest tag is <code>v1.0.1</code>:<br /><code>uses: reviewdog/action-eslint@v1.0.1</code>    | <code>true</code>                         | **false**    |
 | <b><code>version_override</code></b>             | Set a specific version to display in the README.md, maybe you want to use a major or minor version                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |                                           | **false**    |

@@ -34,6 +34,20 @@ inputs:
       This will update any existing `.ghadocs.json` file that is in place.
     required: false
     default: false
+  dry_run:
+    description: |
+      Generate in memory and write nothing: no README, branding svg or
+      `.ghadocs.json`, and no action outputs are set.
+      Accepts `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; any other value
+      is reported and treated as `true`.
+    required: false
+    default: 'false'
+  show_diff:
+    description: |
+      Print a unified diff of the README changes the run makes, or with
+      `dry_run` would make, to the log output.
+    required: false
+    default: 'false'
   pretty:
     description: |
       Use `prettier` to pretty print the sections this tool generates.

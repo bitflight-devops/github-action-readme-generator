@@ -1,3 +1,13 @@
+## [2.2.0](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.8...v2.2.0) (2026-12-07)
+
+### Features
+
+* **cli:** add opt-in --dry-run and --show-diff ([#801](https://github.com/bitflight-devops/github-action-readme-generator/issues/801)) ([f9c81a3](https://github.com/bitflight-devops/github-action-readme-generator/commit/f9c81a36066019d7156033c00474381f27de7f2e))
+
+### Bug Fixes
+
+* **deps:** restore the vite-plus toolchain set that installs and builds ([#802](https://github.com/bitflight-devops/github-action-readme-generator/issues/802)) ([3719f6d](https://github.com/bitflight-devops/github-action-readme-generator/commit/3719f6db2cdabcf4fb38920a7d950c57789817db))
+
 ## [2.1.8](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.7...v2.1.8) (2026-12-06)
 
 ### Bug Fixes

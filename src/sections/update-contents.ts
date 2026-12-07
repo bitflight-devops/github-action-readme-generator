@@ -178,6 +178,39 @@ interface Header {
   setext?: boolean;
 }
 
+const REFERENCE_DEFINITION = /^ {0,3}\[([^\]]+)]:\s*\S/;
+
+/**
+ * Labels of the link reference definitions that render, i.e. those outside
+ * fenced code and HTML comments.
+ * @param lines - The document, one entry per line.
+ * @returns {Set<string>} Normalised labels.
+ */
+function referenceLabels(lines: string[]): Set<string> {
+  const labels = new Set<string>();
+  let fence: string | undefined;
+  let inComment = false;
+  for (const line of lines) {
+    if (inComment) {
+      if (line.includes('-->')) inComment = false;
+      continue;
+    }
+    const fenceMatch = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line);
+    if (fence) {
+      if (new RegExp(`^\\s*${fence[0]}{${fence.length},}\\s*$`).test(line)) fence = undefined;
+      continue;
+    }
+    if (fenceMatch) {
+      fence = fenceMatch[1];
+      continue;
+    }
+    const label = REFERENCE_DEFINITION.exec(line)?.[1];
+    if (label !== undefined) labels.add(normalizeLabel(label));
+    if (/<!--(?![\s\S]*-->)/.test(line)) inComment = true;
+  }
+  return labels;
+}
+
 /**
  * Extracts every heading outside fenced code and HTML comment blocks, in
  * document order: ATX headings (levels 1-6, indented up to 3 spaces, optional
@@ -194,12 +227,7 @@ interface Header {
 function extractHeaders(content: string): Header[] {
   const headers: Header[] = [];
   const lines = content.split('\n');
-  const refs = new Set(
-    lines
-      .map((l) => /^ {0,3}\[([^\]]+)]:\s*\S/.exec(l)?.[1])
-      .filter((l: string | undefined) => l !== undefined)
-      .map((l: string) => normalizeLabel(l)),
-  );
+  const refs = referenceLabels(lines);
   let codeFence: string | undefined;
   let inComment = false;
   let paragraph: string[] = [];
@@ -265,7 +293,11 @@ function extractHeaders(content: string): Header[] {
       continue;
     }
 
-    if (/^\s*$/.test(line) || /^\s*(?:>|[-*+]\s|\d+[.)]\s|\||<)/.test(line)) {
+    if (
+      /^\s*$/.test(line) ||
+      REFERENCE_DEFINITION.test(line) ||
+      /^\s*(?:>|[-*+]\s|\d+[.)]\s|\||<)/.test(line)
+    ) {
       paragraph = [];
     } else {
       paragraph.push(line);

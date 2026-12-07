@@ -100,6 +100,16 @@ More content.
       ]);
     });
 
+    it('ignores reference definitions inside fenced code', () => {
+      expect(toc('## [Usage][ref]\n\n```md\n[ref]: https://example.com\n```\n')).toEqual([
+        '- [[Usage][ref]](#usageref)',
+      ]);
+    });
+
+    it('does not read a reference definition above --- as a setext heading', () => {
+      expect(toc('[ref]: url\n---\n\n## ref url\n')).toEqual(['- [ref url](#ref-url)']);
+    });
+
     it('strips nested HTML comments completely', () => {
       expect(toc('## <!<!-- x -->-- y -->z\n')).toEqual(['- [<!<!-- x -->-- y -->z](#z)']);
     });

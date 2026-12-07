@@ -1050,6 +1050,39 @@ function renderHeadingText(source, refs) {
     );
 }
 
+const REFERENCE_DEFINITION = /^ {0,3}\[([^\]]+)]:\s*\S/;
+
+/**
+ * Labels of the link reference definitions that render, i.e. those outside
+ * fenced code and HTML comments.
+ * @param lines - The document, one entry per line.
+ * @returns {Set<string>} Normalised labels.
+ */
+function referenceLabels(lines) {
+  const labels = new Set();
+  let fence;
+  let inComment = false;
+  for (const line of lines) {
+    if (inComment) {
+      if (line.includes('-->')) inComment = false;
+      continue;
+    }
+    const fenceMatch = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line);
+    if (fence) {
+      if (new RegExp(`^\\s*${fence[0]}{${fence.length},}\\s*$`).test(line)) fence = undefined;
+      continue;
+    }
+    if (fenceMatch) {
+      fence = fenceMatch[1];
+      continue;
+    }
+    const label = REFERENCE_DEFINITION.exec(line)?.[1];
+    if (label !== undefined) labels.add(normalizeLabel(label));
+    if (/<!--(?![\s\S]*-->)/.test(line)) inComment = true;
+  }
+  return labels;
+}
+
 /**
  * Extracts every heading outside fenced code and HTML comment blocks, in
  * document order: ATX headings (levels 1-6, indented up to 3 spaces, optional
@@ -1066,12 +1099,7 @@ function renderHeadingText(source, refs) {
 function extractHeaders(content) {
   const headers = [];
   const lines = content.split('\n');
-  const refs = new Set(
-    lines
-      .map((l) => /^ {0,3}\[([^\]]+)]:\s*\S/.exec(l)?.[1])
-      .filter((l) => l !== undefined)
-      .map((l) => normalizeLabel(l)),
-  );
+  const refs = referenceLabels(lines);
   let codeFence;
   let inComment = false;
   let paragraph = [];
@@ -1137,7 +1165,11 @@ function extractHeaders(content) {
       continue;
     }
 
-    if (/^\s*$/.test(line) || /^\s*(?:>|[-*+]\s|\d+[.)]\s|\||<)/.test(line)) {
+    if (
+      /^\s*$/.test(line) ||
+      REFERENCE_DEFINITION.test(line) ||
+      /^\s*(?:>|[-*+]\s|\d+[.)]\s|\||<)/.test(line)
+    ) {
       paragraph = [];
     } else {
       paragraph.push(line);

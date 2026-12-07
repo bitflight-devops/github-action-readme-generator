@@ -88,10 +88,8 @@ weight the CLI binary does not carry, and code the tool does not rewrite.
 Naming extra plugins per project is
 [issue #660](https://github.com/bitflight-devops/github-action-readme-generator/issues/660).
 
-**Check convergence by generating three times and comparing passes 2 and 3.**
-Run three consecutive generations without external changes; passes 2 and 3
-must be byte-identical. Changes to this convergence rule are owned by
-[issue #649](https://github.com/bitflight-devops/github-action-readme-generator/issues/649).
+**A single generation converges.** Run three consecutive generations without
+external changes; passes 1, 2 and 3 must be byte-identical.
 
 ## CLI Usage
 
@@ -266,7 +264,7 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 <!-- start usage -->
 
 ```yaml
-- uses: bitflight-devops/github-action-readme-generator@v2.1.6
+- uses: bitflight-devops/github-action-readme-generator@v2.1.7
   with:
     # Description: The absolute or relative path to the `action.yml` file to read in
     # from.
@@ -414,9 +412,6 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 <!-- end outputs -->
 
 **NOTE**: [volta.sh](https://volta.sh/) is a great tool for managing node versions, and is configured in this directory. If you have volta installed, you can run `volta install` to install the correct version of node for this project.
-
-<!-- start [.github/ghadocs/examples/] -->
-<!-- end [.github/ghadocs/examples/] -->
 
 ---
 

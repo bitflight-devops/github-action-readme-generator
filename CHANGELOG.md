@@ -1,3 +1,10 @@
+## [2.1.8](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.7...v2.1.8) (2026-12-06)
+
+### Bug Fixes
+
+* **contents:** generate contents after the other sections finish ([#797](https://github.com/bitflight-devops/github-action-readme-generator/issues/797)) ([fd2ef82](https://github.com/bitflight-devops/github-action-readme-generator/commit/fd2ef8283067143021bd298d44f6c0557f117e38)), closes [#649](https://github.com/bitflight-devops/github-action-readme-generator/issues/649)
+* **usage:** omit empty with: stanza and drop unsupported template marker ([#796](https://github.com/bitflight-devops/github-action-readme-generator/issues/796)) ([8e885ba](https://github.com/bitflight-devops/github-action-readme-generator/commit/8e885bad169a61491c5046aed5b83a484da32e3d))
+
 ## [2.1.7](https://github.com/bitflight-devops/github-action-readme-generator/compare/v2.1.6...v2.1.7) (2026-12-04)
 
 ### Bug Fixes

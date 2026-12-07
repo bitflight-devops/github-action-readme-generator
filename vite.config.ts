@@ -41,7 +41,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
     // Oxfmt formats Markdown/YAML; rumdl does prose/structure linting
     // separately. No Oxfmt equivalent exists for shell scripts or
     // package.json, so neither is reformatted on commit.
-    "*.{md,yaml,yml}": "vp fmt --write",
+    "*.{md,yaml,yml}": "vp fmt --write --no-error-on-unmatched-pattern",
   },
 
   // Two entries sharing the same source: a self-contained CLI binary and an
@@ -141,6 +141,15 @@ await(async()=>{let{dirname:e}=await import("path"),{fileURLToPath:i}=await impo
       reportsDirectory: "./out",
       reporter: ["text", "json-summary", "json"],
       include: ["src/"],
+      // Floors sit just under the measured baseline, so a drop fails
+      // `npm run coverage` (a CI step) while report publication stays
+      // separate and non-blocking. Raise them when coverage rises.
+      thresholds: {
+        statements: 93,
+        branches: 87,
+        functions: 95,
+        lines: 93,
+      },
     },
   },
 });

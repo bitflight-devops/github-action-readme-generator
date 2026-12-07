@@ -158,6 +158,42 @@ describe('README generation contract', () => {
     vi.unstubAllEnvs();
   });
 
+  describe('contents indexes the finished README (#649)', () => {
+    const STALE_README = [
+      '# Title',
+      '',
+      '<!-- start contents -->',
+      '<!-- end contents -->',
+      '',
+      '<!-- start usage -->',
+      '```yaml',
+      'previous: run left this fence unclosed',
+      '<!-- end usage -->',
+      '',
+      '## Alpha',
+      '',
+      '## Beta',
+      '',
+    ].join('\n');
+
+    it.each([true, false])('pass 1 equals pass 2 with pretty=%s', async (pretty) => {
+      fs.writeFileSync(readmePath, STALE_README);
+
+      const first = await generate(pretty);
+      const second = await generate(pretty);
+      const third = await generate(pretty);
+
+      expect(sectionBody(first, 'contents')).toContain('[Alpha](#alpha)');
+      expect(sectionBody(first, 'contents')).toContain('[Beta](#beta)');
+      expect(sectionBody(first, 'usage')).not.toContain('previous: run left');
+      expect(second).toBe(first);
+      expect(third).toBe(second);
+      // Text outside the markers is the author's.
+      expect(first.startsWith('# Title\n')).toBe(true);
+      expect(first.endsWith('## Alpha\n\n## Beta\n')).toBe(true);
+    });
+  });
+
   describe('the whole action.yml becomes a usage guide', () => {
     it('carries a real version string, not a placeholder', async () => {
       const usage = sectionBody(await generate(), 'usage');

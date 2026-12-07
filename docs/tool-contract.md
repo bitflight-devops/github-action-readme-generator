@@ -100,12 +100,17 @@ A marker the generation writes into a span is reported separately, because it
 competes to be that section's boundary on the next run. It fails the check when
 that section has a pair to steal, and is a warning when it has none.
 
-## Convergence uses passes 2 and 3
+## One pass converges
 
-Run three consecutive generations without external changes and compare passes
-2 and 3. They must be byte-identical. A pass-1 difference may be reported for
-visibility, but does not decide convergence. Changes to this rule are owned by
-[#649](https://github.com/bitflight-devops/github-action-readme-generator/issues/649).
+A single generation reaches the fixed point. Run three consecutive generations
+without external changes: passes 1, 2 and 3 must be byte-identical. Pass 1
+against pass 2 is the convergence check; pass 3 against pass 2 confirms
+idempotence.
+
+Every section is generated from the same inputs, and `contents` indexes the
+README only after every other section has been written, so it sees this run's
+headings rather than the previous run's. A new section that reads the README
+must also run after the sections it reads.
 
 ## Version resolution
 

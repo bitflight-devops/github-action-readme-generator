@@ -47,4 +47,34 @@ describe('parseFlag', () => {
 
     expect(warn).toHaveBeenCalledTimes(1);
   });
+
+  describe('raw command line', () => {
+    it.each(['--dry-run=yes', '--dry-run=TRUE', '--dry-run=maybe', '--dry-run', '--dry_run=on'])(
+      'treats %s as on even when the parser coerced it to false',
+      (arg) => {
+        expect(parseFlag(false, '--dry-run', ['node', 'cli', arg])).toBe(true);
+      },
+    );
+
+    it('warns once for an unrecognised command-line value', () => {
+      parseFlag(false, '--dry-run', ['node', 'cli', '--dry-run=maybe']);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['--dry-run=no', '--dry-run=0', '--dry-run=', '--no-dry-run'])(
+      'treats %s as off',
+      (arg) => {
+        expect(parseFlag(true, '--dry-run', ['node', 'cli', arg])).toBe(false);
+      },
+    );
+
+    it('lets the last occurrence win and stops at --', () => {
+      expect(parseFlag(false, '--dry-run', ['--dry-run', '--dry-run=no'])).toBe(false);
+      expect(parseFlag(false, '--dry-run', ['--', '--dry-run'])).toBe(false);
+    });
+
+    it('does not confuse another flag with this one', () => {
+      expect(parseFlag(false, '--dry-run', ['--show-diff', '--dry-runner'])).toBe(false);
+    });
+  });
 });

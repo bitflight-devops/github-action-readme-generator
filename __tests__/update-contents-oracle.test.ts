@@ -22,8 +22,15 @@ const decode = (s: string): string =>
   });
 // Rendered from the document's own inline tokens, so reference links resolve
 // against definitions elsewhere in the README, as they do on GitHub.
-const renderedText = (tokens: Token[]): string =>
-  decode(marked.Parser.parseInline(tokens).replaceAll(/<[^>]*>/g, ''));
+const renderedText = (tokens: Token[]): string => {
+  let html = marked.Parser.parseInline(tokens);
+  // Repeat until stable so removing one tag cannot assemble another.
+  for (let prev = ''; prev !== html;) {
+    prev = html;
+    html = html.replaceAll(/<[^>]*>/g, '');
+  }
+  return decode(html);
+};
 
 const oracleHeadings = (
   md: string,

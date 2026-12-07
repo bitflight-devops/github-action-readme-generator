@@ -955,7 +955,7 @@ function stripHtmlTags(text) {
   let current = text;
   do {
     previous = current;
-    current = current.replaceAll(/<\/?[A-Za-z][^>]*>/g, '');
+    current = current.replaceAll(/(?<!\\)<\/?[A-Za-z][^>]*>/g, '');
   } while (current !== previous);
   return current;
 }
@@ -1002,7 +1002,8 @@ function renderHeadingText(source, refs) {
     stripHtmlTags(
       stripHtmlComments(
         source.trim().replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code) => {
-          codeSpans.push(code);
+          // CommonMark: one space of padding on each side is not part of the code.
+          codeSpans.push(/^ .*[^ ].* $/s.test(code) ? code.slice(1, -1) : code);
           return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
         }),
       )

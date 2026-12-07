@@ -169,6 +169,7 @@
     "github-slugger": "^2.0.0",
     "husky": "^9.1.7",
     "is-ci": "^4.1.0",
+    "marked": "15.0.12",
     "rimraf": "^6.1.2",
     "rumdl": "^0.3.2",
     "run-script-os": "^1.1.6",

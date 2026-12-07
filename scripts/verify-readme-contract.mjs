@@ -42,6 +42,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import GithubSlugger from 'github-slugger';
 import * as markdown from 'prettier/plugins/markdown';
 import * as yamlPlugin from 'prettier/plugins/yaml';
 import { format } from 'prettier/standalone';
@@ -62,16 +63,14 @@ const originalReadme = originalReadmePath ? fs.readFileSync(originalReadmePath, 
 const configPath = path.resolve('.ghadocs.json');
 const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, 'utf8')) : {};
 const prettierEnabled =
-	config.prettier === undefined || config.prettier === true || config.prettier === 'true';
+  config.prettier === undefined || config.prettier === true || config.prettier === 'true';
 
 const versionTagPattern = /^v?\d+(?:\.\d+)*$/;
 const mostSpecificTag = (tags) => {
   const versionTags = tags.filter((tag) => versionTagPattern.test(tag));
   const candidates = versionTags.length > 0 ? versionTags : tags;
   const specificity = (tag) => tag.replace(/^v/, '').split('.').length;
-  return [...candidates].sort(
-    (a, b) => specificity(b) - specificity(a) || b.length - a.length,
-  )[0];
+  return [...candidates].sort((a, b) => specificity(b) - specificity(a) || b.length - a.length)[0];
 };
 
 /** Resolves the default generated version independently of README content. */
@@ -133,14 +132,23 @@ const exampleRanges = (source) => {
     const lines = text.split('\n');
     const opener = /^(`{3,}|~{3,})/.exec(lines[0])?.[1];
     if (!opener) return true;
-    const closer = lines.at(-1).replace(/^[\t >]*/, '').trimEnd();
-    return lines.length > 1 && closer.length >= opener.length && /^(`+|~+)$/.test(closer) && closer[0] === opener[0];
+    const closer = lines
+      .at(-1)
+      .replace(/^[\t >]*/, '')
+      .trimEnd();
+    return (
+      lines.length > 1 &&
+      closer.length >= opener.length &&
+      /^(`+|~+)$/.test(closer) &&
+      closer[0] === opener[0]
+    );
   };
   const walk = (node) => {
     if ((node.type === 'code' || node.type === 'inlineCode') && node.position) {
       const from = node.position.start.offset + shift;
       const to = node.position.end.offset + shift;
-      if (node.type === 'inlineCode' || closedFence(source.slice(from, to))) ranges.push([from, to]);
+      if (node.type === 'inlineCode' || closedFence(source.slice(from, to)))
+        ranges.push([from, to]);
     }
     (node.children ?? []).forEach(walk);
   };
@@ -288,7 +296,9 @@ if (originalReadme !== null) {
   for (const name of generatedSections) {
     const { starts, ends } = markersOf(originalReadme, name);
     if (starts.length > 1 || ends.length > 1) {
-      skip(`the original repeats a marker for the ${name} section, so the tool leaves it unchanged`);
+      skip(
+        `the original repeats a marker for the ${name} section, so the tool leaves it unchanged`,
+      );
     }
   }
 
@@ -386,30 +396,35 @@ const normalise = (value) =>
 
 /** Decodes the escaping applied by markdownEscapeTableCell. */
 const normaliseTableCell = (value) =>
-	normalise(value).replaceAll(/(\\+)\|/g, (_match, slashes) =>
-		`${'\\'.repeat(Math.floor(slashes.length / 2))}|`,
-	);
+  normalise(value).replaceAll(
+    /(\\+)\|/g,
+    (_match, slashes) => `${'\\'.repeat(Math.floor(slashes.length / 2))}|`,
+  );
 
 /** Applies the same optional Markdown formatting as the generated README. */
 const generatedMarkdown = async (value) => {
-	const source = String(value ?? '');
-	const rendered = prettierEnabled
-		? await format(source, { parser: 'markdown', embeddedLanguageFormatting: 'auto', plugins: [markdown, yamlPlugin] })
-		: source;
-	return rendered.replaceAll('\r\n', '\n').trim();
+  const source = String(value ?? '');
+  const rendered = prettierEnabled
+    ? await format(source, {
+        parser: 'markdown',
+        embeddedLanguageFormatting: 'auto',
+        plugins: [markdown, yamlPlugin],
+      })
+    : source;
+  return rendered.replaceAll('\r\n', '\n').trim();
 };
 
 /** Applies the same transforms as markdowner's table-cell projection. */
 const generatedTableCell = async (value) =>
-	generatedMarkdown(
-		String(value ?? '')
-			.trim()
-			.replaceAll('\n', '<br />')
-			.replaceAll(/\\+(?=\|)/g, (slashes) => slashes.repeat(2))
-			.replaceAll('|', '\\|')
-			.replaceAll(/`([^`]*)`/g, '<code>$1</code>')
-			.replaceAll('><!--', '>\\<!--'),
-	);
+  generatedMarkdown(
+    String(value ?? '')
+      .trim()
+      .replaceAll('\n', '<br />')
+      .replaceAll(/\\+(?=\|)/g, (slashes) => slashes.repeat(2))
+      .replaceAll('|', '\\|')
+      .replaceAll(/`([^`]*)`/g, '<code>$1</code>')
+      .replaceAll('><!--', '>\\<!--'),
+  );
 
 /**
  * `update-inputs.ts` truncates a description at its first blank line, so only
@@ -417,7 +432,10 @@ const generatedTableCell = async (value) =>
  * paragraph holds whether or not the YAML style preserved the blank line. The
  * trim-before-split order mirrors both table updaters.
  */
-const firstParagraph = (value) => String(value ?? '').trim().split('\n\n')[0];
+const firstParagraph = (value) =>
+  String(value ?? '')
+    .trim()
+    .split('\n\n')[0];
 
 /** Mirrors `rowHeader` in `src/helpers.ts`. */
 const generatedRowHeader = (value) => {
@@ -543,7 +561,10 @@ if (usage === null) {
   }
 
   const withMapping =
-    step !== null && step.with !== null && typeof step.with === 'object' && !Array.isArray(step.with)
+    step !== null &&
+    step.with !== null &&
+    typeof step.with === 'object' &&
+    !Array.isArray(step.with)
       ? step.with
       : null;
   const hasWith = step !== null && Object.hasOwn(step, 'with');
@@ -566,7 +587,9 @@ if (usage === null) {
     const missing = inputKeys.filter((key) => !present.has(key));
     const stale = [...present].filter((key) => !declared.has(key));
     if (missing.length > 0 || stale.length > 0) {
-      fail(`the usage step's \`with:\` keys do not match action.yml — missing: ${missing.join(', ') || 'none'}; stale: ${stale.join(', ') || 'none'}`);
+      fail(
+        `the usage step's \`with:\` keys do not match action.yml — missing: ${missing.join(', ') || 'none'}; stale: ${stale.join(', ') || 'none'}`,
+      );
     } else {
       ok(`the usage step exactly projects all ${inputKeys.length} action.yml inputs`);
     }
@@ -575,7 +598,9 @@ if (usage === null) {
     // exactly the empty string.
     const valued = Object.entries(withMapping ?? {}).filter(([, value]) => value !== '');
     if (valued.length > 0) {
-      fail(`the usage step carries values the generator does not emit — ${valued.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', ')}`);
+      fail(
+        `the usage step carries values the generator does not emit — ${valued.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', ')}`,
+      );
     } else if (inputKeys.length > 0) {
       ok('every usage value is the empty placeholder the generator emits');
     }
@@ -664,12 +689,15 @@ const tableSection = async (name, declared, expectedCells) => {
     const delimiter = tableRows.length > 1 ? cells(tableRows[1]) : [];
     const columnCount = expectedHeaders.length;
     const validHeader =
-      header.length === columnCount && header.every((cell, index) => cell === expectedHeaders[index]);
+      header.length === columnCount &&
+      header.every((cell, index) => cell === expectedHeaders[index]);
     const validDelimiter =
       delimiter.length === columnCount && delimiter.every((cell) => /^-{3,}$/.test(cell));
     const validRowWidths = tableRows.slice(2).every((row) => cells(row).length === columnCount);
     if (!validHeader || !validDelimiter || !validRowWidths) {
-      fail(`the ${name} table structure does not match the generated ${columnCount}-column header and delimiter`);
+      fail(
+        `the ${name} table structure does not match the generated ${columnCount}-column header and delimiter`,
+      );
       return;
     }
   }
@@ -694,9 +722,12 @@ const tableSection = async (name, declared, expectedCells) => {
   const rowKeys = dataRows.map((row) => normaliseTableCell(cells(row)[0]));
   const stale = rowKeys.filter((key) => !keys.includes(key));
   const duplicates = rowKeys.filter((key, index) => rowKeys.indexOf(key) !== index);
-  const inDeclarationOrder = rowKeys.length === keys.length && rowKeys.every((key, index) => key === keys[index]);
+  const inDeclarationOrder =
+    rowKeys.length === keys.length && rowKeys.every((key, index) => key === keys[index]);
   if (stale.length > 0 || duplicates.length > 0 || !inDeclarationOrder) {
-    fail(`the ${name} table rows do not exactly match action.yml — stale: ${[...new Set(stale)].join(', ') || 'none'}; duplicates: ${[...new Set(duplicates)].join(', ') || 'none'}; order: ${inDeclarationOrder ? 'correct' : `want ${keys.join(', ')}, got ${rowKeys.join(', ')}`}`);
+    fail(
+      `the ${name} table rows do not exactly match action.yml — stale: ${[...new Set(stale)].join(', ') || 'none'}; duplicates: ${[...new Set(duplicates)].join(', ') || 'none'}; order: ${inDeclarationOrder ? 'correct' : `want ${keys.join(', ')}, got ${rowKeys.join(', ')}`}`,
+    );
   }
 
   let matched = 0;
@@ -712,25 +743,32 @@ const tableSection = async (name, declared, expectedCells) => {
     // complete projection.
     const wantHeader = await generatedTableCell(generatedRowHeader(key));
     if ((await generatedMarkdown(cellValues[0])) !== wantHeader) {
-      fail(`\`${key}\` is not wrapped as the generator writes it in the ${name} table — want ${JSON.stringify(wantHeader)}, got ${JSON.stringify(cellValues[0])}`);
+      fail(
+        `\`${key}\` is not wrapped as the generator writes it in the ${name} table — want ${JSON.stringify(wantHeader)}, got ${JSON.stringify(cellValues[0])}`,
+      );
       rowOk = false;
     }
-    for (const [index, { label, expected, markdown: isMarkdown, code }] of expectedCells(declared[key]).entries()) {
+    for (const [index, { label, expected, markdown: isMarkdown, code }] of expectedCells(
+      declared[key],
+    ).entries()) {
       if (expected === null && !code) continue;
-      const actual = isMarkdown || code
-		? await generatedMarkdown(cellValues[index + 1])
-		: normaliseTableCell(cellValues[index + 1]);
+      const actual =
+        isMarkdown || code
+          ? await generatedMarkdown(cellValues[index + 1])
+          : normaliseTableCell(cellValues[index + 1]);
       const want = isMarkdown
-		? await generatedTableCell(expected)
-		: code === 'markdown'
-			? await generatedTableCell(expected === null || expected === '' ? '' : `\`${expected}\``)
-			: code === 'html'
-				? await generatedTableCell(
-						expected === null || expected === '' ? '' : `<code>${expected}</code>`,
-					)
-			: normalise(expected);
+        ? await generatedTableCell(expected)
+        : code === 'markdown'
+          ? await generatedTableCell(expected === null || expected === '' ? '' : `\`${expected}\``)
+          : code === 'html'
+            ? await generatedTableCell(
+                expected === null || expected === '' ? '' : `<code>${expected}</code>`,
+              )
+            : normalise(expected);
       if (actual !== want) {
-        fail(`\`${key}\` ${label} in the ${name} table does not match action.yml — want ${JSON.stringify(want)}, got ${JSON.stringify(actual)}`);
+        fail(
+          `\`${key}\` ${label} in the ${name} table does not match action.yml — want ${JSON.stringify(want)}, got ${JSON.stringify(actual)}`,
+        );
         rowOk = false;
       }
     }
@@ -812,7 +850,7 @@ const DEFAULT_BRAND_COLOR = 'blue';
  */
 /** `generateImgMarkup` in src/sections/update-branding.ts, verbatim. */
 const brandingImage = (width) =>
-	`<img src="${config.branding_svg_path ?? '.github/ghadocs/branding.svg'}" width="${width}" align="center" alt="branding<icon:${action.branding?.icon ?? DEFAULT_BRAND_ICON} color:${action.branding?.color ?? DEFAULT_BRAND_COLOR}>" />`;
+  `<img src="${config.branding_svg_path ?? '.github/ghadocs/branding.svg'}" width="${width}" align="center" alt="branding<icon:${action.branding?.icon ?? DEFAULT_BRAND_ICON} color:${action.branding?.color ?? DEFAULT_BRAND_COLOR}>" />`;
 
 const titlePrefix = String(config.title_prefix ?? 'GitHub Action: ');
 const titleBranding = config.branding_as_title_prefix ?? true;
@@ -828,8 +866,8 @@ const normalisedExpectedTitle = expectedTitle ? await generatedMarkdown(expected
  */
 const descriptionMarkdown = (value) => String(value).trim().replaceAll('\r\n', '\n');
 const expectedDescription = action.description
-	? await generatedMarkdown(descriptionMarkdown(action.description))
-	: null;
+  ? await generatedMarkdown(descriptionMarkdown(action.description))
+  : null;
 
 for (const name of ['title', 'description', 'branding']) {
   const body = section(name);
@@ -842,7 +880,8 @@ for (const name of ['title', 'description', 'branding']) {
   // section the generator legitimately leaves alone. `branding` never lands
   // here: its expectations fall back to the defaults, so its list is never
   // empty and an empty branding section is always a failure.
-  const hasExpectation = name === 'branding' || (name === 'title' ? expectedTitle : expectedDescription);
+  const hasExpectation =
+    name === 'branding' || (name === 'title' ? expectedTitle : expectedDescription);
   if (!hasExpectation) {
     skip(`action.yml declares no ${name} metadata, so nothing is required in that section`);
     continue;
@@ -859,54 +898,307 @@ for (const name of ['title', 'description', 'branding']) {
   if (matches) {
     ok(`the ${name} section carries the action's ${name} from action.yml`);
   } else {
-    fail(`the ${name} section does not exactly project action.yml; section reads ${JSON.stringify(actual)}`);
+    fail(
+      `the ${name} section does not exactly project action.yml; section reads ${JSON.stringify(actual)}`,
+    );
   }
 }
 
-/** Mirrors the contents projection in `src/sections/update-contents.ts`. */
-const expectedContents = async () => {
+/** Mirrors the heading extraction in `src/sections/update-contents.ts`. */
+/**
+ * Named entities decoded in headings. Any other named entity is left as
+ * written (a documented limit); numeric entities are always decoded.
+ */
+const NAMED_ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  hellip: '…',
+  mdash: '—',
+  ndash: '–',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  hearts: '♥',
+  times: '×',
+  middot: '·',
+  larr: '←',
+  rarr: '→',
+};
+
+/**
+ * Removes HTML comments, repeating until none remain so removal cannot
+ * assemble a new comment opener from the surrounding text.
+ * @param text - Heading source.
+ * @returns {string} The text without comments.
+ */
+function stripHtmlComments(text) {
+  let previous;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replaceAll(/<!--[\s\S]*?-->/g, '');
+  } while (current !== previous);
+  return current;
+}
+
+/**
+ * Removes inline HTML tags, repeating until nothing changes so that nested
+ * input such as `<scr<b>ipt>` cannot leave a tag behind.
+ * @param text - Text that may contain tags.
+ * @returns {string} The text without tags.
+ */
+function stripHtmlTags(text) {
+  let previous;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replaceAll(/<\/?[A-Za-z][^>]*>/g, '');
+  } while (current !== previous);
+  return current;
+}
+
+/**
+ * Removes images, then links left empty by that (a badge wrapped in a link).
+ * @param text - Heading source.
+ * @returns {string} The text without images and empty links.
+ */
+function removeImages(text, refs) {
+  return text
+    .replaceAll(/!\[[^\]]*]\([^)]*\)/g, '') // ![alt](src)
+    .replaceAll(/\[\s*]\([^)]*\)/g, '') // [](url) left by a linked image
+    .replaceAll(/!\[([^\]]*)]\[([^\]]*)]/g, (m, label, ref) =>
+      refs.has(normalizeLabel(ref || label)) ? '' : m,
+    ); // ![alt][ref], only when the reference is defined
+}
+
+/**
+ * Normalises a link reference label the way Markdown matches them.
+ * @param label - The label as written.
+ * @returns The case-folded, whitespace-collapsed label.
+ */
+function normalizeLabel(label) {
+  return label.trim().replaceAll(/\s+/g, ' ').toLowerCase();
+}
+
+const CODE_OPEN = '';
+const CODE_CLOSE = '';
+// Backslash-escaped punctuation is lifted out first so no later pass can treat it as
+// markup (`\<tag>`, `\![x](y)`, `\&amp;`), then put back as the literal character.
+const ESC_OPEN = '\uE002';
+const ESC_CLOSE = '\uE003';
+
+/**
+ * Reduces heading source to the text GitHub renders, which is what its anchor
+ * is computed from. Code spans are lifted out first so their content is never
+ * touched by the later passes; then comments and tags are removed (autolinks
+ * keep their URL), images and links are reduced, emphasis delimiters, backslash
+ * escapes and entities are resolved. Whitespace is not trimmed after removals,
+ * because GitHub keeps the space a removed image or tag leaves behind.
+ * @param source - Heading text as written, without the leading #s.
+ * @returns {string} The rendered text.
+ */
+function renderHeadingText(source, refs) {
+  const codeSpans = [];
+  const rendered = removeImages(
+    stripHtmlTags(
+      stripHtmlComments(
+        source
+          .trim()
+          .replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code) => {
+            // CommonMark: one space of padding on each side is not part of the code.
+            codeSpans.push(/^ .*[^ ].* $/s.test(code) ? code.slice(1, -1) : code);
+            return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
+          })
+          .replaceAll(
+            /\\([!-/:-@[-`{-~])/g,
+            (_m, ch) => `${ESC_OPEN}${ch.codePointAt(0)}${ESC_CLOSE}`,
+          ),
+      )
+        .replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, '$1') // autolinks
+        .replaceAll(/<([\w.!#$%&'*+/=?^`{|}~-]+@[A-Za-z\d](?:[A-Za-z\d.-]*[A-Za-z\d])?)>/g, '$1'), // email autolinks
+    ),
+    refs,
+  )
+    .replaceAll(/\[((?:[^[\]]|\[[^\]]*])+)]\([^)]*\)/g, '$1') // [x](url)
+    .replaceAll(/\[([^\]]+)]\[([^\]]*)]/g, (m, label, ref) =>
+      refs.has(normalizeLabel(ref || label)) ? label : m,
+    ) // [x][ref], only when the reference is defined
+    .replaceAll(/\*\*(.+?)\*\*/g, '$1') // strong
+    .replaceAll(/(?<![\p{L}\p{N}])__(.+?)__(?![\p{L}\p{N}])/gu, '$1') // __strong__, not intraword
+    .replaceAll(/\*(.+?)\*/g, '$1') // emphasis
+    .replaceAll(/(?<![\p{L}\p{N}_])_(.+?)_(?![\p{L}\p{N}_])/gu, '$1') // _emphasis_
+    .replaceAll(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z]+));/g, (m, dec, hex, name) => {
+      if (name) return NAMED_ENTITIES[name] ?? m;
+      const code = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
+      return code > 0 && code <= 0x10_ff_ff ? String.fromCodePoint(code) : m;
+    });
+  return rendered
+    .replaceAll(new RegExp(`${ESC_OPEN}(\\d+)${ESC_CLOSE}`, 'g'), (_m, code) =>
+      String.fromCodePoint(Number(code)),
+    )
+    .replaceAll(
+      new RegExp(`${CODE_OPEN}(\\d+)${CODE_CLOSE}`, 'g'),
+      (_m, index) => codeSpans[Number(index)],
+    );
+}
+
+const REFERENCE_DEFINITION = /^ {0,3}\[([^\]]+)]:\s*\S/;
+
+/**
+ * Labels of the link reference definitions that render, i.e. those outside
+ * fenced code and HTML comments.
+ * @param lines - The document, one entry per line.
+ * @returns {Set<string>} Normalised labels.
+ */
+function referenceLabels(lines) {
+  const labels = new Set();
+  let fence;
+  let inComment = false;
+  for (const line of lines) {
+    if (inComment) {
+      if (line.includes('-->')) inComment = false;
+      continue;
+    }
+    const fenceMatch = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line);
+    if (fence) {
+      if (new RegExp(`^\\s*${fence[0]}{${fence.length},}\\s*$`).test(line)) fence = undefined;
+      continue;
+    }
+    if (fenceMatch) {
+      fence = fenceMatch[1];
+      continue;
+    }
+    const label = REFERENCE_DEFINITION.exec(line)?.[1];
+    if (label !== undefined) labels.add(normalizeLabel(label));
+    if (/<!--(?![\s\S]*-->)/.test(line)) inComment = true;
+  }
+  return labels;
+}
+
+/**
+ * Extracts every heading outside fenced code and HTML comment blocks, in
+ * document order: ATX headings (levels 1-6, indented up to 3 spaces, optional
+ * closing #s) and setext headings (one or more paragraph lines underlined by
+ * `===` or `---`). Setext headings are counted for slug numbering so later
+ * duplicates get the right suffix, but they are not listed in the TOC.
+ *
+ * Known limits: headings nested in blockquotes or list items, and indented
+ * code blocks, are not recognised; named entities outside NAMED_ENTITIES are
+ * left undecoded.
+ * @param content - The markdown content.
+ * @returns {Header[]} Array of header objects.
+ */
+function extractHeaders(content) {
   const headers = [];
+  const lines = content.split('\n');
+  const refs = referenceLabels(lines);
   let codeFence;
-  for (const line of readme.split(/\r?\n/)) {
-    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+  let inComment = false;
+  let paragraph = [];
+  let index = 0;
+
+  // Front matter is not rendered as Markdown.
+  if (lines[0] === '---') {
+    const end = lines.indexOf('---', 1);
+    if (end > 0) index = end + 1;
+  }
+
+  for (; index < lines.length; index++) {
+    const line = lines[index];
+    if (inComment) {
+      if (line.includes('-->')) inComment = false;
+      continue;
+    }
+    // A backtick fence's info string cannot contain a backtick.
+    const fenceMatch = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line);
     if (codeFence) {
       const fenceCharacter = codeFence[0];
-      const closingFence = new RegExp(
-        `^\\s*${fenceCharacter}{${codeFence.length},}\\s*$`,
-      );
-      if (closingFence.test(line)) codeFence = undefined;
+      const closingFence = new RegExp(`^\\s*${fenceCharacter}{${codeFence.length},}\\s*$`);
+      if (closingFence.test(line)) {
+        codeFence = undefined;
+      }
       continue;
     }
     if (fenceMatch) {
       codeFence = fenceMatch[1];
+      paragraph = [];
       continue;
     }
-    const match = /^(#{2,6})\s+(.+)$/.exec(line);
-    if (!match) continue;
-    const text = match[2]
-      .trim()
-      .replaceAll(/<img[^>]*>/g, '')
-      .trim()
-      .replaceAll(/\[([^\]]+)]\([^)]+\)/g, '$1');
-    if (text && !text.toLowerCase().includes('contents')) {
-      headers.push({ level: match[1].length, text });
-    }
-  }
-  if (headers.length === 0) return '';
 
-  const minimumLevel = Math.min(...headers.map(({ level }) => level));
-  const anchorCounts = new Map();
+    const headerMatch = /^ {0,3}(#{1,6})[ \t]+(.+)$/.exec(line);
+    if (headerMatch) {
+      paragraph = [];
+      const source = headerMatch[2].replace(/\s+#+\s*$/, '').trim();
+      // Display text keeps the author's inline code and emphasis; only images,
+      // empty links and link syntax are reduced.
+      const text = removeImages(source.replaceAll(/<img[^>]*>/g, ''), refs)
+        .replaceAll(/\[((?:[^[\]]|\[[^\]]*])+)]\([^)]*\)/g, '$1')
+        .trim();
+      const slugText = renderHeadingText(source, refs);
+      if (text && slugText) {
+        headers.push({ level: headerMatch[1].length, text, slugText });
+      }
+      continue;
+    }
+
+    const setextMatch = /^ {0,3}(=+|-+)[ \t]*$/.exec(line);
+    if (setextMatch && paragraph.length > 0) {
+      const source = paragraph.map((l) => l.trim()).join('\n');
+      const slugText = renderHeadingText(source, refs);
+      if (slugText) {
+        headers.push({
+          level: setextMatch[1][0] === '=' ? 1 : 2,
+          text: source,
+          slugText,
+          setext: true,
+        });
+      }
+      paragraph = [];
+      continue;
+    }
+
+    if (
+      /^\s*$/.test(line) ||
+      REFERENCE_DEFINITION.test(line) ||
+      /^\s*(?:>|[-*+]\s|\d+[.)]\s|\||<)/.test(line)
+    ) {
+      paragraph = [];
+    } else {
+      paragraph.push(line);
+    }
+    // An HTML comment left open on this line hides the lines that follow.
+    const bare = line
+      .replaceAll(/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/g, '') // inline code
+      .replaceAll('\\<', ''); // escaped opener
+    if (/<!--(?![\s\S]*-->)/.test(bare)) inComment = true;
+  }
+
+  return headers;
+}
+
+/** Mirrors the contents projection in `src/sections/update-contents.ts`. */
+const expectedContents = async () => {
+  const headers = extractHeaders(readme.replaceAll('\r\n', '\n'));
+  // Slugs come from github-slugger, the independent oracle, over every
+  // heading in document order; only then is the TOC subset taken.
+  const slugger = new GithubSlugger();
+  const slugged = headers.map((h) => ({ ...h, anchor: slugger.slug(h.slugText) }));
+  const tocHeaders = slugged.filter(
+    ({ level, text, setext }) => level >= 2 && !setext && !text.toLowerCase().includes('contents'),
+  );
+  if (tocHeaders.length === 0) return '';
+
+  const minimumLevel = Math.min(...tocHeaders.map(({ level }) => level));
   const lines = ['## Table of Contents', ''];
-  for (const { level, text } of headers) {
-    const baseAnchor = text
-      .toLowerCase()
-      .replaceAll(/[^\w\s-]/g, '')
-      .replaceAll(/\s+/g, '-')
-      .replaceAll(/-+/g, '-')
-      .replaceAll(/^-|-$/g, '');
-    const count = anchorCounts.get(baseAnchor) ?? 0;
-    anchorCounts.set(baseAnchor, count + 1);
-    const anchor = count === 0 ? baseAnchor : `${baseAnchor}-${count}`;
+  for (const { level, text, anchor } of tocHeaders) {
     lines.push(`${'  '.repeat(level - minimumLevel)}- [${text}](#${anchor})`);
   }
   return generatedMarkdown(lines.join('\n'));

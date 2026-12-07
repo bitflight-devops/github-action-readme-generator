@@ -268,7 +268,7 @@ value replaced by `***REDACTED***`. Keys whose names look sensitive (`auth`,
 - [How It Works](#how-it-works)
   - [What to expect on your README](#what-to-expect-on-your-readme)
 - [CLI Usage](#cli-usage)
-  - [Stand Alone Usage - if you have a Docker Action](#stand-alone-usage-if-you-have-a-docker-action)
+  - [Stand Alone Usage - if you have a Docker Action](#stand-alone-usage---if-you-have-a-docker-action)
   - [Install with Yarn or NPM as a dev dependency](#install-with-yarn-or-npm-as-a-dev-dependency)
   - [Add a script to your project file](#add-a-script-to-your-project-file)
   - [Using as a Pre-commit Hook](#using-as-a-pre-commit-hook)

@@ -57,7 +57,7 @@ inputs:
     default: 'true'
   versioning_enabled:
     description: >
-      Enable the update of the usage version in the `uses:` example.
+      Enable the update of the usage version in the `uses:` example (negative control).
 
       The version comes from whichever `version_source` selects. The default,
       `git-tag`, uses the latest git tag, and falls back to `package.json`, then

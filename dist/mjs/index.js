@@ -2494,8 +2494,9 @@ async function updateUsage(sectionToken, inputs) {
 	const defaultLabel = "Default: ";
 	const defaultHang = " ".repeat(9);
 	const content = [];
-	content.push("```yaml", `- uses: ${actionReference}`, "  with:");
+	content.push("```yaml", `- uses: ${actionReference}`);
 	const inp = inputs.action.inputs;
+	if (inp && Object.values(inp).some((input) => input !== void 0)) content.push("  with:");
 	let firstInput = true;
 	const descriptionPromises = {};
 	const descriptions = {};
@@ -2596,7 +2597,18 @@ var ReadmeGenerator = class {
 	*/
 	updateSections(sections) {
 		const promises = [];
-		for (const section of sections) promises.push(updateSection(section, this.inputs));
+		const others = [];
+		let hasContents = false;
+		for (const section of sections) {
+			if (section === "contents") {
+				hasContents = true;
+				continue;
+			}
+			const promise = updateSection(section, this.inputs);
+			others.push(promise);
+			promises.push(promise);
+		}
+		if (hasContents) promises.push(Promise.all(others).then(async () => updateSection("contents", this.inputs)));
 		return promises;
 	}
 	/**

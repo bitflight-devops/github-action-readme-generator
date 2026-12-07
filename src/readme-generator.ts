@@ -52,9 +52,24 @@ export class ReadmeGenerator {
    */
   updateSections(sections: ReadmeSection[]): Promise<SectionKV>[] {
     const promises: Promise<SectionKV>[] = [];
+    const others: Promise<SectionKV>[] = [];
+    let hasContents = false;
 
     for (const section of sections) {
-      promises.push(updateSection(section, this.inputs));
+      if (section === 'contents') {
+        hasContents = true;
+        continue;
+      }
+      const promise = updateSection(section, this.inputs);
+      others.push(promise);
+      promises.push(promise);
+    }
+
+    // `contents` indexes the headings the README holds once every other section
+    // has been written, so it starts only after they settle. Dispatching it
+    // alongside them lets it read the previous run's text (#649).
+    if (hasContents) {
+      promises.push(Promise.all(others).then(async () => updateSection('contents', this.inputs)));
     }
 
     return promises;

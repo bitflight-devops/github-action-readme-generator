@@ -120,6 +120,8 @@ More content.
         ['<http://auto.link>', 'http://auto.link'],
         ['foo__bar__baz', 'foo__bar__baz'],
         ['Use \\<input>', 'Use <input>'],
+        ['\\&amp; lit', '&amp; lit'],
+        ['\\![x](y) img', '!x img'],
         ['`` `x` ``', '`x`'],
         ['` foo `', 'foo'],
         ['__strong__ word', 'strong word'],

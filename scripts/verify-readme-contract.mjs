@@ -960,7 +960,7 @@ function stripHtmlTags(text) {
   let current = text;
   do {
     previous = current;
-    current = current.replaceAll(/(?<!\\)<\/?[A-Za-z][^>]*>/g, '');
+    current = current.replaceAll(/<\/?[A-Za-z][^>]*>/g, '');
   } while (current !== previous);
   return current;
 }
@@ -990,6 +990,10 @@ function normalizeLabel(label) {
 
 const CODE_OPEN = '';
 const CODE_CLOSE = '';
+// Backslash-escaped punctuation is lifted out first so no later pass can treat it as
+// markup (`\<tag>`, `\![x](y)`, `\&amp;`), then put back as the literal character.
+const ESC_OPEN = '\uE002';
+const ESC_CLOSE = '\uE003';
 
 /**
  * Reduces heading source to the text GitHub renders, which is what its anchor
@@ -1006,11 +1010,17 @@ function renderHeadingText(source, refs) {
   const rendered = removeImages(
     stripHtmlTags(
       stripHtmlComments(
-        source.trim().replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code) => {
-          // CommonMark: one space of padding on each side is not part of the code.
-          codeSpans.push(/^ .*[^ ].* $/s.test(code) ? code.slice(1, -1) : code);
-          return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
-        }),
+        source
+          .trim()
+          .replaceAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g, (_m, _ticks, code) => {
+            // CommonMark: one space of padding on each side is not part of the code.
+            codeSpans.push(/^ .*[^ ].* $/s.test(code) ? code.slice(1, -1) : code);
+            return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
+          })
+          .replaceAll(
+            /\\([!-/:-@[-`{-~])/g,
+            (_m, ch) => `${ESC_OPEN}${ch.codePointAt(0)}${ESC_CLOSE}`,
+          ),
       )
         .replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, '$1') // autolinks
         .replaceAll(/<([\w.!#$%&'*+/=?^`{|}~-]+@[A-Za-z\d](?:[A-Za-z\d.-]*[A-Za-z\d])?)>/g, '$1'), // email autolinks
@@ -1025,16 +1035,19 @@ function renderHeadingText(source, refs) {
     .replaceAll(/(?<![\p{L}\p{N}])__(.+?)__(?![\p{L}\p{N}])/gu, '$1') // __strong__, not intraword
     .replaceAll(/\*(.+?)\*/g, '$1') // emphasis
     .replaceAll(/(?<![\p{L}\p{N}_])_(.+?)_(?![\p{L}\p{N}_])/gu, '$1') // _emphasis_
-    .replaceAll(/\\([!-/:-@[-`{-~])/g, '$1') // backslash escapes
     .replaceAll(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z]+));/g, (m, dec, hex, name) => {
       if (name) return NAMED_ENTITIES[name] ?? m;
       const code = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
       return code > 0 && code <= 0x10_ff_ff ? String.fromCodePoint(code) : m;
     });
-  return rendered.replaceAll(
-    new RegExp(`${CODE_OPEN}(\\d+)${CODE_CLOSE}`, 'g'),
-    (_m, index) => codeSpans[Number(index)],
-  );
+  return rendered
+    .replaceAll(new RegExp(`${ESC_OPEN}(\\d+)${ESC_CLOSE}`, 'g'), (_m, code) =>
+      String.fromCodePoint(Number(code)),
+    )
+    .replaceAll(
+      new RegExp(`${CODE_OPEN}(\\d+)${CODE_CLOSE}`, 'g'),
+      (_m, index) => codeSpans[Number(index)],
+    );
 }
 
 /**

@@ -1005,7 +1005,9 @@ function renderHeadingText(source, refs) {
           codeSpans.push(code);
           return `${CODE_OPEN}${codeSpans.length - 1}${CODE_CLOSE}`;
         }),
-      ).replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, '$1'), // autolinks
+      )
+        .replaceAll(/<([A-Za-z][A-Za-z\d+.-]*:[^\s<>]*)>/g, '$1') // autolinks
+        .replaceAll(/<([\w.!#$%&'*+/=?^`{|}~-]+@[A-Za-z\d](?:[A-Za-z\d.-]*[A-Za-z\d])?)>/g, '$1'), // email autolinks
     ),
     refs,
   )
@@ -1013,9 +1015,10 @@ function renderHeadingText(source, refs) {
     .replaceAll(/\[([^\]]+)]\[([^\]]*)]/g, (m, label, ref) =>
       refs.has(normalizeLabel(ref || label)) ? label : m,
     ) // [x][ref], only when the reference is defined
-    .replaceAll(/(\*\*|__)(.+?)\1/g, '$2') // strong
+    .replaceAll(/\*\*(.+?)\*\*/g, '$1') // strong
+    .replaceAll(/(?<![\p{L}\p{N}])__(.+?)__(?![\p{L}\p{N}])/gu, '$1') // __strong__, not intraword
     .replaceAll(/\*(.+?)\*/g, '$1') // emphasis
-    .replaceAll(/(?<![\p{L}\p{N}])_(.+?)_(?![\p{L}\p{N}])/gu, '$1') // _emphasis_
+    .replaceAll(/(?<![\p{L}\p{N}_])_(.+?)_(?![\p{L}\p{N}_])/gu, '$1') // _emphasis_
     .replaceAll(/\\([!-/:-@[-`{-~])/g, '$1') // backslash escapes
     .replaceAll(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z]+));/g, (m, dec, hex, name) => {
       if (name) return NAMED_ENTITIES[name] ?? m;
@@ -1121,7 +1124,10 @@ function extractHeaders(content) {
       paragraph.push(line);
     }
     // An HTML comment left open on this line hides the lines that follow.
-    if (/<!--(?![\s\S]*-->)/.test(line)) inComment = true;
+    const bare = line
+      .replaceAll(/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/g, '') // inline code
+      .replaceAll('\\<', ''); // escaped opener
+    if (/<!--(?![\s\S]*-->)/.test(bare)) inComment = true;
   }
 
   return headers;

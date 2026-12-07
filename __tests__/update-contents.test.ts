@@ -93,6 +93,13 @@ More content.
       expect(toc('## <<b>b>x\n')).toEqual(['- [<<b>b>x](#x)']);
     });
 
+    it('does not treat a comment opener inside inline code as a comment', () => {
+      expect(toc('Use `<!--` to open a comment.\n\n## Usage\n\n## Examples\n')).toEqual([
+        '- [Usage](#usage)',
+        '- [Examples](#examples)',
+      ]);
+    });
+
     it('strips nested HTML comments completely', () => {
       expect(toc('## <!<!-- x -->-- y -->z\n')).toEqual(['- [<!<!-- x -->-- y -->z](#z)']);
     });
@@ -111,6 +118,9 @@ More content.
         ['`&amp;` literal', '&amp; literal'],
         ['<!-- c --> x', ' x'],
         ['<http://auto.link>', 'http://auto.link'],
+        ['foo__bar__baz', 'foo__bar__baz'],
+        ['__strong__ word', 'strong word'],
+        ['Contact <support@example.com>', 'Contact support@example.com'],
         ['a &copy; b &#35; &hearts;', 'a \u00A9 b # \u2665'],
         ['<scr<b>ipt>alert', 'iptalert'],
       ];

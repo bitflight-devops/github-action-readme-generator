@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - action.yml
+      - .ghadocs.json
       - README.md
       - package.json
       - package-lock.json

@@ -154,6 +154,17 @@ tagless clone by default, and an incomplete tag set resolves to a real but older
 tag while a fully tagless one walks the chain to `0.0.0` — neither says so
 (#667).
 
+## This repository's own README spans
+
+The spans in this repository's README are refreshed when a release is cut, so
+`main` can lawfully carry stale spans between a change and its release. A gate
+over the whole branch would therefore fail unrelated pull requests. Instead
+`.github/workflows/readme-spans.yml` runs on pull requests that touch what the
+generator reads (`action.yml`, `src/`, the dependencies) and fails when they
+leave the spans stale. `scripts/check-readme-spans.mjs` pins the version to the
+one the usage span already shows, so the result does not depend on which tags
+the checkout can see, and it looks only at the files the generator owns.
+
 ## Running against third-party repositories
 
 This is the case the tool exists for and the case least covered by unit tests;

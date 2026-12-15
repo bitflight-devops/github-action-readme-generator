@@ -1,5 +1,5 @@
 # Use an official Node.js runtime as a parent image
-FROM node:26.13.1
+FROM node:26.14.0
 
 RUN \
     --mount=type=cache,target=/root/.npm \
